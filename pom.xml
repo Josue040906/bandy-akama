@@ -23,6 +23,7 @@
         <java.version>17</java.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <google-genai.version>1.71.0</google-genai.version>
+        <anthropic-java.version>3.3.0</anthropic-java.version>
     </properties>
 
     <dependencies>
@@ -65,6 +66,13 @@
             <groupId>com.google.genai</groupId>
             <artifactId>google-genai</artifactId>
             <version>${google-genai.version}</version>
+        </dependency>
+
+        <!-- Claude (Anthropic) : fournisseur d'IA choisi par bandy.ai.provider. -->
+        <dependency>
+            <groupId>com.anthropic</groupId>
+            <artifactId>anthropic-java</artifactId>
+            <version>${anthropic-java.version}</version>
         </dependency>
 
         <!-- Tests -->

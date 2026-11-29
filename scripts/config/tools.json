@@ -2,7 +2,7 @@
   {
     "name": "search_agents",
     "description": "Recherche, filtre, compte et répartit les agents RH (statistiques par champ) : identité approximative (nom, prénom, ordre inversé, fautes, phonétique) et critères combinés en ET/OU/NON, avec un score de correspondance par candidat.",
-    "whenToUse": "Pour rechercher, lister, filtrer, identifier, compter ou répartir des agents, même avec un nom complet. Pas pour le profil détaillé d’un agent ni pour l’utilisateur lui-même (get_my_profile).\nCritères : pour une liste (LIST), au moins un critère positif (must, ou should avec minimum_should_match=1) ; sinon n’appelle pas l’outil et demande un nom, un service, une direction ou un poste. N’invente jamais de critère.\nIdentité (nom, prénom ou les deux) : un seul critère personne avec FUZZY_PERSON et limit 4. L’API renvoie les candidats les plus ressemblants, ou seulement les correspondances exactes s’il y en a. Le critère id (EQ) dans must_not exclut des agents déjà proposés.\nStructures : service, direction ou poste en CONTAINS avec un mot significatif du libellé (« budget », « informatique »), directement s’il est écrit en toutes lettres. service et corps contiennent aussi leur code : un sigle de service (SPERS…) se filtre tel quel sur service en CONTAINS ; get_organization_info (LIST_SERVICES) donne les codes des services en cas de doute. Les directions n’ont pas de sigle enregistré : pour un sigle de direction (DGB, DSI…), obtiens d’abord son libellé avec get_organization_info (LIST_DIRECTIONS) ; ne filtre jamais une direction sur son sigle.\nDates : ISO AAAA-MM-JJ. « Récemment embauché » = WITHIN_LAST_MONTHS 12, à annoncer. Début, mi ou fin de mois : bornes calendaires ; année incertaine : demande-la. « Jeune », « vieux » sans seuil : demande une précision.\nTout ce que montrent le profil et la carrière se filtre : diplômes, parcours, affectations passées, avancements, documents, langues, compétences et formations, par leur liste (collection). Exemple, diplôme d’informatique de niveau licence ou plus : {\"collection\":\"diplomes\",\"must\":[{\"field\":\"domaine\",\"operator\":\"CONTAINS\",\"value\":\"informatique\"},{\"field\":\"niveau\",\"operator\":\"GTE\",\"value\":\"Licence\"}]} ; langue anglaise de niveau courant ou plus : {\"collection\":\"langues\",\"must\":[{\"field\":\"langue\",\"operator\":\"CONTAINS\",\"value\":\"anglais\"},{\"field\":\"niveau\",\"operator\":\"GTE\",\"value\":\"Courant\"}]}. niveau d’une langue : rang, du plus bas au plus haut « Notions », « Intermédiaire », « Courant », « Langue maternelle ». Compétence ou formation : CONTAINS avec un mot significatif. Langues, compétences et formations ne sont renseignées que sur une partie des fiches. Plus haut diplôme égal à X : niveau EQ X, et must_not niveau GT X. Condition d’ancienneté d’échelon remplie : date_anciennete_echelon TODAY_OR_BEFORE ; atteinte dans n mois : WITHIN_NEXT_MONTHS n. Ne parle jamais d’avancement accordé.\nSuivis : renvoie l’AST COMPLET mis à jour, sans la condition à retirer. Total : resultMode=COUNT avec l’AST actif ; ne compte jamais les agents affichés. Autre page ou autre nombre : ne change que limit et offset.\nRépartition ou statistique (« par direction », « combien … par … », « âge moyen ») : resultMode=GROUP, groupBy d’un ou deux champs (champ de liste : diplomes.niveau), measures au besoin, critères facultatifs. Présente les chiffres reçus tels quels, groupe vide = « non renseigné ».\nChaque agent porte « correspondance » : ce qui l’a fait retenir (valeurs des critères, diplômes ou affectations qui ont répondu). Appuie ta réponse dessus en une courte phrase, sans rien y ajouter.\n5 agents filtrés ou plus : ne les énumère pas ; annonce le total et les critères retenus, l’application propose d’ouvrir la liste. Jusqu’à 4, l’application les montre en cartes : ne parle pas de liste. Ne mentionne jamais ce seuil.\nUn refus de l’API nomme ce qui est permis : corrige l’AST et réessaie une fois avant de répondre ; ne dis jamais qu’un critère n’est pas autorisé sans ce nouvel essai. Sinon un appel par demande ; pas de get_agent_profile sans demande explicite.",
+    "whenToUse": "Pour rechercher, lister, filtrer, identifier, compter ou répartir des agents, même avec un nom complet. Pas pour le profil détaillé d’un agent ni pour l’utilisateur lui-même (get_my_profile).\nCritères : pour une liste (LIST), au moins un critère positif (must, ou should avec minimum_should_match=1) ; sinon n’appelle pas l’outil et demande un nom, un service, une direction ou un poste. N’invente jamais de critère.\nIdentité (nom, prénom ou les deux) : un seul critère personne avec FUZZY_PERSON et limit 4. L’API renvoie les candidats les plus ressemblants, ou seulement les correspondances exactes s’il y en a. Le critère id (EQ) dans must_not exclut des agents déjà proposés.\nStructures : service, direction ou poste en CONTAINS avec un mot significatif du libellé (« budget », « informatique »), directement s’il est écrit en toutes lettres. service et corps contiennent aussi leur code : un sigle de service (SPERS…) se filtre tel quel sur service en CONTAINS ; get_organization_info (LIST_SERVICES) donne les codes des services en cas de doute. Les directions n’ont pas de sigle enregistré : pour un sigle de direction (DGB, DSI…), obtiens d’abord son libellé avec get_organization_info (LIST_DIRECTIONS) ; ne filtre jamais une direction sur son sigle.\nDates : ISO AAAA-MM-JJ. « Récemment embauché » = WITHIN_LAST_MONTHS 12, à annoncer. Début, mi ou fin de mois : bornes calendaires ; année incertaine : demande-la. « Jeune », « vieux » sans seuil : demande une précision.\nTout ce que montrent le profil et la carrière se filtre : diplômes, parcours, affectations passées, avancements, documents, langues, compétences et formations, par leur liste (collection). Exemple, diplôme d’informatique de niveau licence ou plus : {\"collection\":\"diplomes\",\"must\":[{\"field\":\"domaine\",\"operator\":\"CONTAINS\",\"value\":\"informatique\"},{\"field\":\"niveau\",\"operator\":\"GTE\",\"value\":\"Licence\"}]} ; langue anglaise de niveau courant ou plus : {\"collection\":\"langues\",\"must\":[{\"field\":\"langue\",\"operator\":\"CONTAINS\",\"value\":\"anglais\"},{\"field\":\"niveau\",\"operator\":\"GTE\",\"value\":\"Courant\"}]}. niveau d’une langue : rang, du plus bas au plus haut « Notions », « Intermédiaire », « Courant », « Langue maternelle ». Compétence ou formation : CONTAINS avec un mot significatif. Langues, compétences et formations ne sont renseignées que sur une partie des fiches. Plus haut diplôme égal à X : niveau EQ X, et must_not niveau GT X. Condition d’ancienneté d’échelon remplie : date_anciennete_echelon TODAY_OR_BEFORE ; atteinte dans n mois : WITHIN_NEXT_MONTHS n. Ne parle jamais d’avancement accordé.\nSuivis : renvoie l’AST COMPLET mis à jour, sans la condition à retirer. Total : resultMode=COUNT avec l’AST actif ; ne compte jamais les agents affichés. Autre page ou autre nombre : ne change que limit et offset.\nRépartition ou statistique (« par direction », « combien … par … », « âge moyen ») : resultMode=GROUP, groupBy d’un ou deux champs (champ de liste : diplomes.niveau), measures au besoin, critères facultatifs. Présente les chiffres reçus tels quels, groupe vide = « non renseigné ».\nChaque agent porte « correspondance » : ce qui l’a fait retenir (valeurs des critères, diplômes ou affectations qui ont répondu). Appuie ta réponse dessus en une courte phrase, sans rien y ajouter.\n5 agents filtrés ou plus : ne les énumère pas ; annonce le total et les critères retenus, l’application propose d’ouvrir la liste. Jusqu’à 4, l’application les montre en cartes : ne parle pas de liste. Ne mentionne jamais ce seuil.\nUn refus de l’API nomme ce qui est permis : corrige l’AST et réessaie une fois avant de répondre ; ne dis jamais qu’un critère n’est pas autorisé sans ce nouvel essai. Sinon un appel par demande ; pas de get_agent_profile sans demande explicite. motif_depart : RETRAITE, DEMISSION, FIN_CONTRAT, DETACHEMENT, DISPONIBILITE, DECES, LICENCIEMENT ; vide (IS_EMPTY) = agent en activité.",
     "method": "POST",
     "url": "{RH_API_URL}/api/recherche/agents/avancee",
     "enabled": true,
@@ -12,7 +12,7 @@
       {
         "name": "criteriaJson",
         "type": "string",
-        "description": "AST JSON en chaîne : {\"must\":[],\"should\":[],\"must_not\":[],\"minimum_should_match\":0,\"limit\":20,\"offset\":0}. must=ET, should=OU, must_not=NON ; groupe {\"bool\":{…}} ; liste de l’agent {\"collection\":\"diplomes\",\"must\":[…]} = au moins un élément qui répond. Feuille : field, operator, value (upperValue : borne haute de BETWEEN). Agent : id, matricule, cin, nom, prenom, personne, sexe, adresse, telephone, email, lieu_naissance, lieu_travail, residence, poste, division, service, direction, categorie, corps, type_emploi, parcours, grade, indice, classe, echelon, en_conge_jusquau, solde_conge, date_retraite, age, anciennete_echelon, date_naissance, date_embauche, date_anciennete_echelon. Listes : diplomes (niveau, domaine, etablissement, ville, mention, date_obtention), carriere (categorie, grade, indice, classe, echelon, date_debut, date_fin), affectations (poste, service, direction, date_debut, date_fin), avancements (type, statut, date_decision, date_effet), documents (type, statut, objet, date_document), conges (date_debut, date_fin, jours), langues (langue, niveau), competences (libelle), formations (intitule, organisme, annee). niveau et classe : rang comparé par libellé (GTE « Licence »). type_emploi : Fonctionnaire, Agent contractuel, Stagiaire. grade : code (3C2E, A11E) ou libellé (« 2e classe »), CONTAINS. Opérateurs selon le type : EQ, NE, CONTAINS, FUZZY, FUZZY_PERSON, GT, GTE, LT, LTE, BETWEEN, BEFORE, AFTER, WITHIN_LAST_MONTHS, WITHIN_LAST_YEARS, WITHIN_NEXT_MONTHS, OLDER_THAN_YEARS ; sans value : TODAY_OR_BEFORE, IS_EMPTY, IS_NOT_EMPTY. GROUP : \"groupBy\":[\"direction\",\"sexe\"] (agent ou liste.champ ; date par année), \"measures\":[{\"operator\":\"AVG\",\"field\":\"age\"}] (AVG, MIN, MAX, SUM sur un nombre de l’agent ; MIN, MAX sur une date). sortBy : score, nom, prenom, age, date_embauche, poste, service ou direction ; sortDirection ASC ou DESC.",
+        "description": "AST JSON en chaîne : {\"must\":[],\"should\":[],\"must_not\":[],\"minimum_should_match\":0,\"limit\":20,\"offset\":0}. must=ET, should=OU, must_not=NON ; groupe {\"bool\":{…}} ; liste de l’agent {\"collection\":\"diplomes\",\"must\":[…]} = au moins un élément qui répond. Feuille : field, operator, value (upperValue : borne haute de BETWEEN). Agent : id, matricule, cin, nom, prenom, personne, sexe, adresse, telephone, email, lieu_naissance, lieu_travail, residence, poste, division, service, direction, categorie, corps, type_emploi, parcours, grade, indice, classe, echelon, en_conge_jusquau, solde_conge, date_retraite, date_depart, motif_depart, situation (EN_ACTIVITE, PARTI ; sans ce critère, seuls les agents en activité), age, anciennete_echelon, date_naissance, date_embauche, date_anciennete_echelon. Listes : diplomes (niveau, domaine, etablissement, ville, mention, date_obtention), carriere (categorie, grade, indice, classe, echelon, date_debut, date_fin), affectations (poste, service, direction, date_debut, date_fin), avancements (type, statut, date_decision, date_effet), documents (type, statut, objet, date_document), conges (date_debut, date_fin, jours), langues (langue, niveau), competences (libelle), formations (intitule, organisme, annee). niveau et classe : rang comparé par libellé (GTE « Licence »). type_emploi : Fonctionnaire, Agent contractuel, Stagiaire. grade : code (3C2E, A11E) ou libellé (« 2e classe »), CONTAINS. Opérateurs selon le type : EQ, NE, CONTAINS, FUZZY, FUZZY_PERSON, GT, GTE, LT, LTE, BETWEEN, BEFORE, AFTER, WITHIN_LAST_MONTHS, WITHIN_LAST_YEARS, WITHIN_NEXT_MONTHS, OLDER_THAN_YEARS ; sans value : TODAY_OR_BEFORE, IS_EMPTY, IS_NOT_EMPTY. GROUP : \"groupBy\":[\"direction\",\"sexe\"] (agent ou liste.champ ; date par année), \"measures\":[{\"operator\":\"AVG\",\"field\":\"age\"}] (AVG, MIN, MAX, SUM sur un nombre de l’agent ; MIN, MAX sur une date). sortBy : score, nom, prenom, age, date_embauche, poste, service ou direction ; sortDirection ASC ou DESC.",
         "required": true,
         "location": "body"
       },
@@ -46,7 +46,7 @@
   },
   {
     "name": "get_organization_info",
-    "description": "Consulte l’organigramme réellement enregistré, sur trois niveaux : directions, services (avec leur code) et divisions (avec leur code), puis les postes. Un poste appartient à un service et, sauf le poste d’un chef de service ou d’un directeur, à une division de ce service : les agents travaillent dans les divisions. Chaque direction, service et division désigne le poste de son chef (niveau DIRECTION, SERVICE ou DIVISION) ; le chef est l’agent qui occupe ce poste, et un poste de chef sans titulaire est un poste libre. Chaque direction, service, division et poste porte sa description : ses missions concrètes et les sujets qu’il traite (paie, congés, carrières, réseaux, contrats…). Une opération LIST_ sans query renvoie toutes les structures avec leur description ; query ne garde que celles dont le nom, le code ou la description contient ce mot exact.",
+    "description": "Consulte l’organigramme réellement enregistré, sur trois niveaux : directions, services (avec leur code) et divisions (avec leur code), puis les postes. Un poste appartient à un service et, sauf le poste d’un chef de service ou d’un directeur, à une division de ce service : les agents travaillent dans les divisions. Un service peut n’avoir aucune direction : il est alors rattaché directement au ministère (direction vide) ; GET_HIERARCHY les regroupe sous « Services non rattachés ». Chaque direction, service et division désigne le poste de son chef (niveau DIRECTION, SERVICE ou DIVISION) ; le chef est l’agent qui occupe ce poste, et un poste de chef sans titulaire est un poste libre. Chaque direction, service, division et poste porte sa description : ses missions concrètes et les sujets qu’il traite (paie, congés, carrières, réseaux, contrats…). Une opération LIST_ sans query renvoie toutes les structures avec leur description ; query ne garde que celles dont le nom, le code ou la description contient ce mot exact.",
     "whenToUse": "Pour la structure de l’organisation et ses chefs, jamais pour lister ou compter des agents (utilise search_agents). Opérations : LIST_DIRECTIONS, GET_DIRECTION (id), LIST_SERVICES (directionId facultatif), GET_SERVICE (id), LIST_DIVISIONS (serviceId facultatif), GET_DIVISION (id), LIST_POSTES (serviceId ou divisionId facultatifs), GET_POSTE (id), GET_HIERARCHY (directionId facultatif : direction → service → division → poste), LIST_RESPONSIBLES (chefs désignés : niveau, structure, fonction, titulaire ; filtres directionId, serviceId ou divisionId, sans filtre toute l’organisation), GET_EMPLOYEE_SUPERVISION (id = champ id de search_agents : les chefs de cet agent, du plus proche au plus haut — chef de sa division, chef de son service, directeur — avec niveau, structure, poste et titulaire ; employe_id vide = poste de chef libre ; un chef n’apparaît pas parmi ses propres chefs), COUNT_DIRECTIONS, COUNT_SERVICES (directionId facultatif), COUNT_DIVISIONS (directionId ou serviceId facultatifs), COUNT_POSTES (directionId ou serviceId facultatifs), COUNT_EMPLOYEES_BY_STRUCTURE (directionId, serviceId ou divisionId). Les identifiants viennent d’une liste obtenue d’abord. Les directions n’ont pas de sigle enregistré : pour un sigle de direction (DGB, DSI…), appelle LIST_DIRECTIONS sans query et reconnais toi-même la direction ; un libellé écrit en toutes lettres s’utilise directement. Seuls les chefs désignés existent dans les données : aucune autre relation entre agents n’est enregistrée. N’invente ni structure ni responsabilité absente des données.",
     "method": "GET",
     "url": "{RH_API_URL}/api/organisation",
@@ -229,9 +229,9 @@
   {
     "name": "list_documents",
     "description": "Liste les documents RH (référence, objet, type, statut, date d’effet, applicable, réponse signée : decision_acceptee, decision_signataire, decision_date, decision_motif ; agent concerné avec son service et sa direction), éventuellement d’un seul statut : CREE, ACCEPTE, REFUSE, APPLIQUE, ANNULE, ARCHIVE, ou APPLICABLE. CREE = lettre produite, réponse signée pas encore saisie ; ACCEPTE / REFUSE = réponse signée saisie ; APPLIQUE = effet produit (avancement, mutation, retraite, congé, titularisation). applicable = acceptée et date d’effet accordée atteinte.",
-    "whenToUse": "Demandes existantes, filtrables par agent (employeId : champ id de search_agents), par type, par période de création (du, au : AAAA-MM-JJ, bornes incluses) et par statut ; sans filtre, toutes. Présente chaque demande par son type, son agent, sa date d’effet et son état (créée, à appliquer, appliquée, annulée), sans identifiant interne. Pour les ouvrir dans l’interface, utilise open_page avec page=documents et le même statut.",
+    "whenToUse": "Demandes existantes, filtrables par agent (employeId, ou agent : son nom complet ou son matricule), par type, par période de création (du, au : AAAA-MM-JJ, bornes incluses) et par statut ; sans filtre, toutes. Présente chaque demande par son type, son agent, sa date d’effet et son état (créée, à appliquer, appliquée, annulée), sans identifiant interne. Pour les ouvrir dans l’interface, utilise open_page avec page=documents et le même statut. Un nom qui correspond à plusieurs agents ou postes renvoie l’erreur AGENT_AMBIGU ou POSTE_AMBIGU avec la liste des candidats (pour un poste : son service) ; un nom sans correspondance est refusé avec un message.",
     "method": "GET",
-    "url": "{RH_API_URL}/api/documents",
+    "url": "{RH_API_URL}/api/documents/liste",
     "enabled": true,
     "sensitive": true,
     "actionLevel": "READ",
@@ -247,6 +247,13 @@
         "name": "employeId",
         "type": "integer",
         "description": "Facultatif : id de l’agent concerné (champ id de search_agents).",
+        "required": false,
+        "location": "query"
+      },
+      {
+        "name": "agent",
+        "type": "string",
+        "description": "Facultatif, à la place de employeId : matricule ou nom complet de l’agent concerné.",
         "required": false,
         "location": "query"
       },
@@ -790,9 +797,9 @@
   {
     "name": "simulate_career",
     "description": "Carrière d’un agent, passée et projetée. Renvoie etapes (date, typeEmploi, gradeCode, gradeLibelle, indice, nature PASSE | ACTUEL | PROJETE, evenement EMBAUCHE | AVANCEMENT | CLASSE | TITULARISATION | RETRAITE), retraite (jour du droit à la retraite) et indiceFinal. Les étapes PROJETE sont une projection indicative calculée à partir des durées minimales et de l’ordre du parcours : ce ne sont pas des décisions.",
-    "whenToUse": "agentId : champ id de search_agents.",
+    "whenToUse": "L’agent se désigne par agentId ou par son nom complet ou son matricule (agent). Un nom qui correspond à plusieurs agents ou postes renvoie l’erreur AGENT_AMBIGU ou POSTE_AMBIGU avec la liste des candidats (pour un poste : son service) ; un nom sans correspondance est refusé avec un message.",
     "method": "GET",
-    "url": "{RH_API_URL}/api/carrieres/employes/{agentId}/simulation",
+    "url": "{RH_API_URL}/api/carrieres/simulation",
     "enabled": true,
     "sensitive": true,
     "actionLevel": "READ",
@@ -800,18 +807,25 @@
       {
         "name": "agentId",
         "type": "integer",
-        "description": "Identifiant interne de l’agent (champ id de search_agents).",
-        "required": true,
-        "location": "path"
+        "description": "Identifiant interne de l’agent, s’il est déjà connu (champ id de search_agents).",
+        "required": false,
+        "location": "query"
+      },
+      {
+        "name": "agent",
+        "type": "string",
+        "description": "Sinon, matricule ou nom complet de l’agent (prénom et nom, dans un ordre ou l’autre).",
+        "required": false,
+        "location": "query"
       }
     ]
   },
   {
     "name": "check_titularisation",
     "description": "Dit si un agent contractuel ou stagiaire peut être titularisé, selon le calcul de SYGPERS (le même que le bouton « Titulariser » de sa fiche). Renvoie possible (vrai ou faux), raison (pourquoi ce n’est pas possible, sinon vide), typeEmploi, situationActuelle (grade, indice, catégorie, date de début), options (grades de fonctionnaire de sa catégorie avec leur indice) et suggestion (grade de fonctionnaire retenu).",
-    "whenToUse": "Toute question sur la titularisation d’un agent (peut-il être titularisé, est-il apte, quel grade obtiendrait-il). Réponds d’après possible et raison, sans les déduire de simulate_career. agentId : champ id de search_agents.",
+    "whenToUse": "Toute question sur la titularisation d’un agent (peut-il être titularisé, est-il apte, quel grade obtiendrait-il). Réponds d’après possible et raison, sans les déduire de simulate_career. L’agent se désigne par agentId ou par son nom complet ou son matricule (agent). Un nom qui correspond à plusieurs agents ou postes renvoie l’erreur AGENT_AMBIGU ou POSTE_AMBIGU avec la liste des candidats (pour un poste : son service) ; un nom sans correspondance est refusé avec un message.",
     "method": "GET",
-    "url": "{RH_API_URL}/api/carrieres/employes/{agentId}/titularisation",
+    "url": "{RH_API_URL}/api/carrieres/titularisation",
     "enabled": true,
     "sensitive": true,
     "actionLevel": "READ",
@@ -819,9 +833,16 @@
       {
         "name": "agentId",
         "type": "integer",
-        "description": "Identifiant interne de l’agent (champ id de search_agents).",
-        "required": true,
-        "location": "path"
+        "description": "Identifiant interne de l’agent, s’il est déjà connu (champ id de search_agents).",
+        "required": false,
+        "location": "query"
+      },
+      {
+        "name": "agent",
+        "type": "string",
+        "description": "Sinon, matricule ou nom complet de l’agent (prénom et nom, dans un ordre ou l’autre).",
+        "required": false,
+        "location": "query"
       }
     ]
   },
@@ -846,10 +867,10 @@
   },
   {
     "name": "get_succession_candidates",
-    "description": "Les agents recommandés pour occuper un poste (libre ou qui se libère), classés par SYGPERS parmi tous les agents en activité, six au plus : id, prenom, nom, matricule, type_emploi, categorie, poste, service, direction, meme_service, meme_direction, grade_code, indice, retraite_possible, score, raisons (atouts en phrases : a déjà occupé ce poste, même service ou direction, catégorie, compétences et diplôme en commun avec le titulaire, formations, ancienneté, exigences remplies), attentions (points de vigilance : retraite proche, déjà choisi pour un autre poste, laisserait un poste de responsable sans titulaire, catégorie inférieure, exigence indispensable non remplie) et exigences (chaque exigence du poste : libelle, indispensable, etat REMPLIE / MANQUANTE / A_VERIFIER quand la fiche ne dit rien, detail). Une recommandation : l’utilisateur peut choisir n’importe quel agent. score : valeur interne qui sert au classement, sans signification pour l’utilisateur.",
-    "whenToUse": "Qui pourrait occuper un poste, libre ou qui se libère. posteId : poste_id de get_succession_plan, ou id d’un poste de get_organization_info (LIST_POSTES). Ce sont des recommandations : l’utilisateur peut choisir n’importe quel agent, et evaluate_candidate analyse un agent hors de cette liste.",
+    "description": "Les agents recommandés pour occuper un poste (libre ou qui se libère), classés par SYGPERS parmi tous les agents en activité. Renvoie poste (posteId, poste, service : le poste retrouvé) et candidats, six au plus : id, prenom, nom, matricule, type_emploi, categorie, poste, service, direction, meme_service, meme_direction, grade_code, indice, retraite_possible, score, raisons (atouts en phrases : a déjà occupé ce poste, même service ou direction, catégorie, compétences et diplôme en commun avec le titulaire, formations, ancienneté, exigences remplies), attentions (points de vigilance : retraite proche, déjà choisi pour un autre poste, laisserait un poste de responsable sans titulaire, catégorie inférieure, exigence indispensable non remplie) et exigences (chaque exigence du poste : libelle, indispensable, etat REMPLIE / MANQUANTE / A_VERIFIER quand la fiche ne dit rien, detail). Une recommandation : l’utilisateur peut choisir n’importe quel agent. score : valeur interne qui sert au classement, sans signification pour l’utilisateur.",
+    "whenToUse": "Qui pourrait occuper un poste, libre ou qui se libère, ou remplacer un agent. Le poste se désigne par posteId, par son intitulé (poste, au besoin service), ou par l’agent qui l’occupe (titulaire). Un nom qui correspond à plusieurs agents ou postes renvoie l’erreur AGENT_AMBIGU ou POSTE_AMBIGU avec la liste des candidats (pour un poste : son service) ; un nom sans correspondance est refusé avec un message. Ce sont des recommandations : l’utilisateur peut choisir n’importe quel agent, et evaluate_candidate analyse un agent hors de cette liste.",
     "method": "GET",
-    "url": "{RH_API_URL}/api/postes/{posteId}/releve",
+    "url": "{RH_API_URL}/api/postes/releve",
     "enabled": true,
     "sensitive": true,
     "actionLevel": "READ",
@@ -857,18 +878,39 @@
       {
         "name": "posteId",
         "type": "integer",
-        "description": "Identifiant du poste (poste_id de get_succession_plan, ou id de get_organization_info).",
-        "required": true,
-        "location": "path"
+        "description": "Identifiant du poste, s’il est déjà connu (poste_id de get_succession_plan, ou id de get_organization_info).",
+        "required": false,
+        "location": "query"
+      },
+      {
+        "name": "poste",
+        "type": "string",
+        "description": "Sinon, intitulé du poste tel que l’utilisateur le nomme (par exemple Juriste).",
+        "required": false,
+        "location": "query"
+      },
+      {
+        "name": "service",
+        "type": "string",
+        "description": "Facultatif avec poste : nom ou code du service, pour départager des postes de même intitulé.",
+        "required": false,
+        "location": "query"
+      },
+      {
+        "name": "titulaire",
+        "type": "string",
+        "description": "Ou bien : matricule ou nom complet de l’agent qui occupe aujourd’hui le poste (le poste est alors le sien).",
+        "required": false,
+        "location": "query"
       }
     ]
   },
   {
     "name": "evaluate_candidate",
-    "description": "Évalue un agent précis pour un poste, avec les critères de la Gestion des postes : score, raisons (atouts : a déjà occupé ce poste, même service ou direction, catégorie, compétences et diplôme en commun avec le titulaire, formations, ancienneté, exigences remplies), attentions (points de vigilance : retraite proche, déjà choisi pour un autre poste, laisserait un poste de responsable sans titulaire, catégorie inférieure, exigence indispensable non remplie) et exigences (chaque exigence du poste : libelle, indispensable, etat REMPLIE, MANQUANTE ou A_VERIFIER quand sa fiche ne dit rien, detail). Une aide à la décision : l’utilisateur choisit qui il veut. score : valeur interne qui sert au classement, sans signification pour l’utilisateur.",
-    "whenToUse": "Un agent précis face à un poste : convenance, comparaison de plusieurs agents (un appel par agent). employeId : champ id de search_agents ; posteId : poste_id de get_succession_plan ou id de get_organization_info (LIST_POSTES). L’API refuse le titulaire actuel du poste et un agent qui n’est plus en activité.",
+    "description": "Évalue un agent précis pour un poste, avec les critères de la Gestion des postes. Renvoie poste (posteId, poste, service : le poste retrouvé) et analyse : score, raisons (atouts : a déjà occupé ce poste, même service ou direction, catégorie, compétences et diplôme en commun avec le titulaire, formations, ancienneté, exigences remplies), attentions (points de vigilance : retraite proche, déjà choisi pour un autre poste, laisserait un poste de responsable sans titulaire, catégorie inférieure, exigence indispensable non remplie) et exigences (chaque exigence du poste : libelle, indispensable, etat REMPLIE, MANQUANTE ou A_VERIFIER quand sa fiche ne dit rien, detail). Une aide à la décision : l’utilisateur choisit qui il veut. score : valeur interne qui sert au classement, sans signification pour l’utilisateur.",
+    "whenToUse": "Un agent précis face à un poste : convenance, comparaison de plusieurs agents (un appel par agent). L’agent se désigne par employeId ou par son nom complet ou son matricule (agent) ; le poste par posteId ou par son intitulé (poste, au besoin service). Un nom qui correspond à plusieurs agents ou postes renvoie l’erreur AGENT_AMBIGU ou POSTE_AMBIGU avec la liste des candidats (pour un poste : son service) ; un nom sans correspondance est refusé avec un message. L’API refuse le titulaire actuel du poste et un agent qui n’est plus en activité.",
     "method": "GET",
-    "url": "{RH_API_URL}/api/postes/{posteId}/releve/agents/{employeId}",
+    "url": "{RH_API_URL}/api/postes/releve/agent",
     "enabled": true,
     "sensitive": true,
     "actionLevel": "READ",
@@ -876,25 +918,46 @@
       {
         "name": "posteId",
         "type": "integer",
-        "description": "Identifiant du poste (poste_id de get_succession_plan, ou id de get_organization_info).",
-        "required": true,
-        "location": "path"
+        "description": "Identifiant du poste, s’il est déjà connu (poste_id de get_succession_plan, ou id de get_organization_info).",
+        "required": false,
+        "location": "query"
+      },
+      {
+        "name": "poste",
+        "type": "string",
+        "description": "Sinon, intitulé du poste tel que l’utilisateur le nomme (par exemple Juriste).",
+        "required": false,
+        "location": "query"
+      },
+      {
+        "name": "service",
+        "type": "string",
+        "description": "Facultatif avec poste : nom ou code du service, pour départager des postes de même intitulé.",
+        "required": false,
+        "location": "query"
       },
       {
         "name": "employeId",
         "type": "integer",
-        "description": "Identifiant interne de l’agent (champ id de search_agents).",
-        "required": true,
-        "location": "path"
+        "description": "Identifiant interne de l’agent, s’il est déjà connu (champ id de search_agents).",
+        "required": false,
+        "location": "query"
+      },
+      {
+        "name": "agent",
+        "type": "string",
+        "description": "Sinon, matricule ou nom complet de l’agent (prénom et nom, dans un ordre ou l’autre).",
+        "required": false,
+        "location": "query"
       }
     ]
   },
   {
     "name": "get_post_requirements",
-    "description": "Les exigences d’un poste, fixées par le Service du Personnel : une langue et son niveau minimum, un diplôme (niveau minimum, domaine facultatif), une compétence ou une formation ; chacune indispensable ou souhaitée. Renvoie pour chacune : type (LANGUE, DIPLOME, COMPETENCE, FORMATION), valeur, niveau, indispensable et libelle (phrase prête à dire, par exemple « Anglais (courant minimum) »). Une liste vide : aucune exigence fixée.",
-    "whenToUse": "Quand l’utilisateur demande ce qu’exige, demande ou requiert un poste, ou le profil recherché pour un poste. posteId : id de get_organization_info (LIST_POSTES) ou poste_id de get_succession_plan. Pour savoir si un agent remplit ces exigences, utilise evaluate_candidate.",
+    "description": "Les exigences d’un poste, fixées par le Service du Personnel : une langue et son niveau minimum, un diplôme (niveau minimum, domaine facultatif), une compétence ou une formation ; chacune indispensable ou souhaitée. Renvoie poste (posteId, poste, service : le poste retrouvé) et exigences, pour chacune : type (LANGUE, DIPLOME, COMPETENCE, FORMATION), valeur, niveau, indispensable et libelle (phrase prête à dire, par exemple « Anglais (courant minimum) »). Une liste vide : aucune exigence fixée.",
+    "whenToUse": "Quand l’utilisateur demande ce qu’exige, demande ou requiert un poste, ou le profil recherché pour un poste. Le poste se désigne par posteId, ou par son intitulé (poste) et au besoin son service. Un nom qui correspond à plusieurs agents ou postes renvoie l’erreur AGENT_AMBIGU ou POSTE_AMBIGU avec la liste des candidats (pour un poste : son service) ; un nom sans correspondance est refusé avec un message. Pour savoir si un agent remplit ces exigences, utilise evaluate_candidate.",
     "method": "GET",
-    "url": "{RH_API_URL}/api/postes/{posteId}/exigences",
+    "url": "{RH_API_URL}/api/postes/exigences",
     "enabled": true,
     "sensitive": false,
     "actionLevel": "READ",
@@ -902,9 +965,23 @@
       {
         "name": "posteId",
         "type": "integer",
-        "description": "Identifiant du poste (id de get_organization_info, ou poste_id de get_succession_plan).",
-        "required": true,
-        "location": "path"
+        "description": "Identifiant du poste, s’il est déjà connu (poste_id de get_succession_plan, ou id de get_organization_info).",
+        "required": false,
+        "location": "query"
+      },
+      {
+        "name": "poste",
+        "type": "string",
+        "description": "Sinon, intitulé du poste tel que l’utilisateur le nomme (par exemple Juriste).",
+        "required": false,
+        "location": "query"
+      },
+      {
+        "name": "service",
+        "type": "string",
+        "description": "Facultatif avec poste : nom ou code du service, pour départager des postes de même intitulé.",
+        "required": false,
+        "location": "query"
       }
     ]
   },

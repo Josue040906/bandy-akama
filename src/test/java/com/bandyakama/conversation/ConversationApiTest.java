@@ -1419,6 +1419,13 @@ class ConversationApiTest {
                     .andExpect(jsonPath("$.actions[0].type").value("NAVIGATE"))
                     .andExpect(jsonPath("$.actions[0].route").value("/agents/101"));
         }
+        // L'historique garde l'action proposée : le lien s'affiche encore en rouvrant la conversation.
+        mockMvc.perform(get("/api/conversations/{id}/messages", conversationId)
+                        .header("Authorization", bearerToken("42")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[1].role").value("ASSISTANT"))
+                .andExpect(jsonPath("$.items[1].metadata.actions[0].type").value("NAVIGATE"))
+                .andExpect(jsonPath("$.items[1].metadata.actions[0].route").value("/agents/101"));
         verify(assistant, times(1)).respond(
                 anyString(),
                 anyString(),

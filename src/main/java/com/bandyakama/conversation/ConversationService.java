@@ -5,7 +5,7 @@ import com.bandyakama.chat.UserAttachment;
 import com.bandyakama.observability.PerformanceTelemetry;
 import com.bandyakama.observability.RequestBudget;
 import com.bandyakama.security.UserIdentity;
-import com.bandyakama.service.GeminiAssistant;
+import com.bandyakama.service.AssistantModel;
 import com.fasterxml.jackson.databind.JsonNode;
 import org.springframework.http.HttpStatus;
 import org.springframework.beans.factory.annotation.Value;
@@ -19,7 +19,7 @@ import java.util.UUID;
 @Service
 public class ConversationService {
     private final ConversationRepository repository;
-    private final GeminiAssistant assistant;
+    private final AssistantModel assistant;
     private final PerformanceTelemetry performanceTelemetry;
     private final ConfirmationService confirmationService;
     private final UserContextService userContextService;
@@ -27,7 +27,7 @@ public class ConversationService {
 
     public ConversationService(
             ConversationRepository repository,
-            GeminiAssistant assistant,
+            AssistantModel assistant,
             PerformanceTelemetry performanceTelemetry,
             ConfirmationService confirmationService,
             UserContextService userContextService,

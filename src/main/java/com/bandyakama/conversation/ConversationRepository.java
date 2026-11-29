@@ -556,6 +556,18 @@ public class ConversationRepository {
                         response.actions().stream().map(ChatResponse.Action::tool)
                 ).toList())
         );
+        // Les actions proposées à l'interface (ouvrir une page, tâche préparée),
+        // pour que l'historique les montre encore : seulement celles d'outils
+        // non sensibles, comme pour les résultats.
+        Set<String> outilsSensiblesDesActions = sensitiveToolNamesOf(
+                response.actions().stream().map(ChatResponse.Action::tool).toList());
+        assistantMetadata.set(
+                "actions",
+                objectMapper.valueToTree(response.actions().stream()
+                        .filter(action -> action.tool() == null
+                                || !outilsSensiblesDesActions.contains(action.tool()))
+                        .toList())
+        );
         insertMessage(
                 conversationId,
                 idempotencyKey,
@@ -594,8 +606,12 @@ public class ConversationRepository {
     private Set<String> sensitiveToolNames(
             List<ChatResponse.ToolResult> toolResults
     ) {
-        List<String> toolNames = toolResults.stream()
-                .map(ChatResponse.ToolResult::name)
+        return sensitiveToolNamesOf(toolResults.stream().map(ChatResponse.ToolResult::name).toList());
+    }
+
+    private Set<String> sensitiveToolNamesOf(List<String> names) {
+        List<String> toolNames = names.stream()
+                .filter(java.util.Objects::nonNull)
                 .distinct()
                 .toList();
         if (toolNames.isEmpty()) {

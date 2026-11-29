@@ -1,0 +1,42 @@
+package com.bandyakama.tool;
+
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.Validation;
+import jakarta.validation.Validator;
+import org.junit.jupiter.api.Test;
+
+import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * Le catalogue scripts/config/tools.json passe les mêmes règles que
+ * l'enregistrement d'un outil (PUT /api/tools/{nom}, @Valid) : un texte trop
+ * long fait échouer les tests, pas le chargement par configure-assistant.ps1.
+ */
+class CatalogueOutilsTest {
+
+    @Test
+    void chaqueOutilDuCatalogueRespecteLesReglesDEnregistrement() throws Exception {
+        ObjectMapper mapper = new ObjectMapper().configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+        JsonNode catalogue = mapper.readTree(new File("scripts/config/tools.json"));
+        Validator validator = Validation.buildDefaultValidatorFactory().getValidator();
+
+        List<String> erreurs = new ArrayList<>();
+        for (JsonNode outil : catalogue) {
+            ToolDefinition definition = mapper.treeToValue(outil, ToolDefinition.class);
+            Set<ConstraintViolation<ToolDefinition>> violations = validator.validate(definition);
+            violations.forEach(violation -> erreurs.add(outil.path("name").asText() + " : "
+                    + violation.getPropertyPath() + " " + violation.getMessage()));
+        }
+
+        assertTrue(catalogue.size() > 0, "Le catalogue est vide.");
+        assertTrue(erreurs.isEmpty(), "Outils refusés à l'enregistrement : " + erreurs);
+    }
+}
