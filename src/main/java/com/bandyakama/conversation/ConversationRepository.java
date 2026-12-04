@@ -581,7 +581,8 @@ public class ConversationRepository {
                 conversationId,
                 userMessage(conversationId, idempotencyKey),
                 stateUpdates(response),
-                persistentToolResults
+                response.toolResults(),
+                sensitiveToolNames
         );
 
         ChatResponse persistedResponse = new ChatResponse(
@@ -744,7 +745,8 @@ public class ConversationRepository {
             UUID conversationId,
             String question,
             List<ChatResponse.ToolState> toolStates,
-            List<ChatResponse.ToolResult> persistentToolResults
+            List<ChatResponse.ToolResult> toolResults,
+            Set<String> sensitiveToolNames
     ) {
         MemorySnapshot memory = jdbcTemplate.queryForObject("""
                         SELECT summary, active_state::text AS active_state,
@@ -769,12 +771,35 @@ public class ConversationRepository {
                     objectMapper.valueToTree(toolState.arguments())
             ));
         }
-        for (ChatResponse.ToolResult toolResult : persistentToolResults) {
+        // L'interface montre sous la réponse la liste de la dernière recherche
+        // d'agents du tour : Gemini doit savoir laquelle au tour suivant.
+        int displayedSearch = -1;
+        for (int i = 0; i < toolResults.size(); i++) {
+            if ("search_agents".equals(toolResults.get(i).name())) {
+                displayedSearch = i;
+            }
+        }
+        for (int i = 0; i < toolResults.size(); i++) {
+            ChatResponse.ToolResult toolResult = toolResults.get(i);
             ObjectNode reference = objectMapper.createObjectNode();
             reference.put("question", truncate(question, 300));
             reference.put("toolName", toolResult.name());
             reference.set("arguments", objectMapper.valueToTree(toolResult.arguments()));
-            reference.set("result", objectMapper.valueToTree(toolResult.result()));
+            if (sensitiveToolNames.contains(toolResult.name())) {
+                // Résultat sensible : seul son total est gardé, aucune donnée d'agent.
+                ObjectNode trace = objectMapper.createObjectNode();
+                if (toolResult.result() instanceof Map<?, ?> result
+                        && result.get("total") instanceof Number total) {
+                    trace.put("total", total.longValue());
+                }
+                trace.put("detail", "non conservé (données personnelles)");
+                reference.set("result", trace);
+            } else {
+                reference.set("result", objectMapper.valueToTree(toolResult.result()));
+            }
+            if (i == displayedSearch) {
+                reference.put("listeAfficheeSousLaReponse", true);
+            }
             references.add(reference);
             while (references.size() > 5) {
                 references.remove(0);
@@ -893,8 +918,9 @@ public class ConversationRepository {
         if (userContext != null && userContext.isObject() && !userContext.isEmpty()) {
             appendContextBlock(
                     context,
-                    "Utilisateur connecté (lu depuis son profil, à utiliser pour "
-                            + "t’adresser à lui) :",
+                    "Utilisateur connecté (lu depuis son profil) : c’est la personne "
+                            + "qui t’écrit ; elle peut aussi figurer comme agent dans "
+                            + "les résultats des outils :",
                     compactJson(userContext, 300),
                     300,
                     contextCharacterLimit

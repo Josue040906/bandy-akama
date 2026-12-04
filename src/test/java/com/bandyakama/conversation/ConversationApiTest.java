@@ -1284,10 +1284,10 @@ class ConversationApiTest {
                 Integer.class,
                 conversationId
         ));
-        assertEquals(0, readMemoryJson(
-                conversationId,
-                "result_references"
-        ).size());
+        // Seule la trace de l'appel reste, sans le contenu sensible.
+        JsonNode references = readMemoryJson(conversationId, "result_references");
+        assertEquals(1, references.size());
+        assertFalse(references.toString().contains("private@example.test"), references.toString());
         String savedResponse = jdbcTemplate.queryForObject("""
                 SELECT response_json FROM bandy_conversation_request
                 WHERE conversation_id = ? AND idempotency_key = ?
@@ -1507,7 +1507,14 @@ class ConversationApiTest {
                 Integer.class,
                 conversationId
         ));
-        assertEquals(0, readMemoryJson(conversationId, "result_references").size());
+        // Du résultat sensible, seuls les critères et le total restent pour le tour suivant.
+        JsonNode references = readMemoryJson(conversationId, "result_references");
+        assertEquals(1, references.size());
+        assertEquals(1, references.get(0).path("result").path("total").asInt());
+        assertTrue(references.get(0).path("listeAfficheeSousLaReponse").asBoolean());
+        String memoire = references.get(0).path("result").toString();
+        assertFalse(memoire.contains("RAKOTO") || memoire.contains("Miora")
+                || memoire.contains("Gestionnaire") || memoire.contains("Licence"), memoire);
         String savedResponse = jdbcTemplate.queryForObject("""
                 SELECT response_json FROM bandy_conversation_request
                 WHERE conversation_id = ? AND idempotency_key = ?
