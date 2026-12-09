@@ -47,9 +47,7 @@ import java.util.UUID;
 import java.util.function.Consumer;
 
 @Service
-@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(
-        name = "bandy.ai.provider", havingValue = "gemini", matchIfMissing = true)
-public class GeminiAssistant implements AssistantModel {
+public class GeminiAssistant {
     private final Client client;
     private final String apiKey;
     private final String model;
@@ -115,7 +113,6 @@ public class GeminiAssistant implements AssistantModel {
      * en streaming ; il est null pour une réponse en une fois. attachment
      * (facultatif) est une photo ou un PDF que le modèle lit avec le message.
      */
-    @Override
     public ChatResponse respond(
             String message,
             String authorization,
