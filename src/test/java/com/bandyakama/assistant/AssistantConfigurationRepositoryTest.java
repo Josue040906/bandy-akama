@@ -35,6 +35,10 @@ class AssistantConfigurationRepositoryTest {
             // Un outil inconnu du code Java est exposé dès qu'il est activé au catalogue.
             assertTrue(snapshot.enabledTools().stream()
                     .anyMatch(tool -> tool.getName().equals("registered_tool")));
+            // La vue d'une consultation fait partie de la configuration servie au modèle.
+            assertEquals("/any?value={value}", snapshot.enabledTools().stream()
+                    .filter(tool -> tool.getName().equals("registered_tool"))
+                    .findFirst().orElseThrow().getView());
             assertEquals(
                     "get_agent_profile",
                     snapshot.enabledTools().get(0).getName()
@@ -108,7 +112,8 @@ class AssistantConfigurationRepositoryTest {
                     enabled BOOLEAN,
                     sensitive BOOLEAN,
                     action_level VARCHAR(16) DEFAULT 'READ' NOT NULL,
-                    preview_query VARCHAR(100)
+                    preview_query VARCHAR(100),
+                    view_route VARCHAR(500)
                 )
                 """);
         jdbcTemplate.execute("""
@@ -133,15 +138,15 @@ class AssistantConfigurationRepositoryTest {
         jdbcTemplate.update("""
                 INSERT INTO bandy_tool
                 (name, description, when_to_use, http_method, endpoint_url,
-                 enabled, sensitive) VALUES
+                 enabled, sensitive, view_route) VALUES
                 ('get_agent_profile', 'Agent profile', 'For agent questions',
-                 'GET', 'http://localhost/profile', TRUE, TRUE),
+                 'GET', 'http://localhost/profile', TRUE, TRUE, NULL),
                 ('search_agents', 'Agent search', 'For agent searches',
-                 'POST', 'http://localhost/search', TRUE, TRUE),
+                 'POST', 'http://localhost/search', TRUE, TRUE, NULL),
                 ('get_organization_info', 'Organization', 'For organization questions',
-                 'GET', 'http://localhost/organization', TRUE, FALSE),
+                 'GET', 'http://localhost/organization', TRUE, FALSE, NULL),
                 ('registered_tool', 'Any tool', 'Registered by configuration', 'GET',
-                 'http://localhost/any', TRUE, TRUE)
+                 'http://localhost/any', TRUE, TRUE, '/any?value={value}')
                 """);
         jdbcTemplate.update("""
                 INSERT INTO bandy_tool_parameter

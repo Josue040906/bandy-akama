@@ -1,7 +1,7 @@
 [
   {
     "name": "search_agents",
-    "description": "Recherche, filtre, compte et répartit les agents RH (statistiques par champ) : identité approximative (nom, prénom, ordre inversé, fautes, phonétique) et critères combinés en ET/OU/NON, avec un score de correspondance par candidat.",
+    "description": "Recherche, filtre, compte et répartit les agents RH (statistiques par champ) : identité approximative (nom, prénom, ordre inversé, fautes, phonétique) et critères combinés en ET/OU/NON, avec un score de correspondance par candidat. Montre aussi des agents déjà identifiés dans la conversation (« montre-les », « je veux voir ces agents », « leurs profils ») : un critère id EQ par agent dans should, minimum_should_match 1, avec leurs identifiants tirés des résultats précédents (id d’un agent, employe_id d’une demande, titulaire d’un poste, départs du plan de relève) ; leurs fiches s’affichent alors en cartes.",
     "whenToUse": "Pour rechercher, lister, filtrer, identifier, compter ou répartir des agents, même avec un nom complet. Pas pour le profil détaillé d’un agent ni pour l’utilisateur lui-même (get_my_profile).\nCritères : pour une liste (LIST), au moins un critère positif (must, ou should avec minimum_should_match=1) ; sinon n’appelle pas l’outil et demande un nom, un service, une direction ou un poste. N’invente jamais de critère.\nIdentité (nom, prénom ou les deux) : un seul critère personne avec FUZZY_PERSON et limit 4. L’API renvoie les candidats les plus ressemblants, ou seulement les correspondances exactes s’il y en a. Le critère id (EQ) dans must_not exclut des agents déjà proposés.\nStructures : service, direction ou poste en CONTAINS avec un mot significatif du libellé (« budget », « informatique »), directement s’il est écrit en toutes lettres. service et corps contiennent aussi leur code : un sigle de service (SPERS…) se filtre tel quel sur service en CONTAINS ; get_organization_info (LIST_SERVICES) donne les codes des services en cas de doute. Les directions n’ont pas de sigle enregistré : pour un sigle de direction (DGB, DSI…), obtiens d’abord son libellé avec get_organization_info (LIST_DIRECTIONS) ; ne filtre jamais une direction sur son sigle.\nDates : ISO AAAA-MM-JJ. « Récemment embauché » = WITHIN_LAST_MONTHS 12, à annoncer. Début, mi ou fin de mois : bornes calendaires ; année incertaine : demande-la. « Jeune », « vieux » sans seuil : demande une précision.\nTout ce que montrent le profil et la carrière se filtre : diplômes, parcours, affectations passées, avancements, documents, langues, compétences et formations, par leur liste (collection). Exemple, diplôme d’informatique de niveau licence ou plus : {\"collection\":\"diplomes\",\"must\":[{\"field\":\"domaine\",\"operator\":\"CONTAINS\",\"value\":\"informatique\"},{\"field\":\"niveau\",\"operator\":\"GTE\",\"value\":\"Licence\"}]} ; langue anglaise de niveau courant ou plus : {\"collection\":\"langues\",\"must\":[{\"field\":\"langue\",\"operator\":\"CONTAINS\",\"value\":\"anglais\"},{\"field\":\"niveau\",\"operator\":\"GTE\",\"value\":\"Courant\"}]}. niveau d’une langue : rang, du plus bas au plus haut « Notions », « Intermédiaire », « Courant », « Langue maternelle ». Compétence ou formation : CONTAINS avec un mot significatif. Langues, compétences et formations ne sont renseignées que sur une partie des fiches. Plus haut diplôme égal à X : niveau EQ X, et must_not niveau GT X. Condition d’ancienneté d’échelon remplie : date_anciennete_echelon TODAY_OR_BEFORE ; atteinte dans n mois : WITHIN_NEXT_MONTHS n. Ne parle jamais d’avancement accordé.\nSuivis : renvoie l’AST COMPLET mis à jour, sans la condition à retirer. Total : resultMode=COUNT avec l’AST actif ; ne compte jamais les agents affichés. Autre page ou autre nombre : ne change que limit et offset.\nRépartition ou statistique (« par direction », « combien … par … », « âge moyen ») : resultMode=GROUP, groupBy d’un ou deux champs (champ de liste : diplomes.niveau), measures au besoin, critères facultatifs. Présente les chiffres reçus tels quels, groupe vide = « non renseigné ».\nChaque agent porte « correspondance » : ce qui l’a fait retenir (valeurs des critères, diplômes ou affectations qui ont répondu). Appuie ta réponse dessus en une courte phrase, sans rien y ajouter.\n5 agents filtrés ou plus : ne les énumère pas ; annonce le total et les critères retenus, l’application propose d’ouvrir la liste. Jusqu’à 4, l’application les montre en cartes : ne parle pas de liste. Ne mentionne jamais ce seuil.\nUn refus de l’API nomme ce qui est permis : corrige l’AST et réessaie une fois avant de répondre ; ne dis jamais qu’un critère n’est pas autorisé sans ce nouvel essai. Sinon un appel par demande ; pas de get_agent_profile sans demande explicite. motif_depart : RETRAITE, DEMISSION, FIN_CONTRAT, DETACHEMENT, DISPONIBILITE, DECES, LICENCIEMENT ; vide (IS_EMPTY) = agent en activité.",
     "method": "POST",
     "url": "{RH_API_URL}/api/recherche/agents/avancee",
@@ -129,12 +129,13 @@
         "required": false,
         "location": "query"
       }
-    ]
+    ],
+    "view": "/activites"
   },
   {
     "name": "get_my_tasks",
-    "description": "Le point du jour de l’utilisateur connecté : d’abord ce qui attend son action (demandes dont la réponse signée n’est pas saisie, demandes acceptées à appliquer, dossiers incomplets…), puis ce qui arrive (anciennetés d’échelon du mois, départs à la retraite possibles dans l’année, congés à poser avant le 31/12, postes qui se libèrent). Pour chaque élément : un libellé, un nombre et la page où agir. Un élément à zéro n’est pas renvoyé.",
-    "whenToUse": "Quand l’utilisateur demande ce qu’il a à faire, ce qui l’attend, ses priorités, ses urgences ou un point sur sa journée. Son identité vient de sa connexion : n’envoie aucun paramètre. Présente les éléments dans l’ordre reçu, avec leur nombre, sans en inventer ni en commenter l’absence ; une liste vide : rien n’attend son action. Pour ouvrir la page d’un élément, utilise open_page quand elle y figure.",
+    "description": "Le point du jour de l’utilisateur connecté : d’abord ce qui attend son action (demandes dont la réponse signée n’est pas saisie, demandes acceptées à appliquer, dossiers incomplets…), puis ce qui arrive (anciennetés d’échelon du mois, départs à la retraite possibles dans l’année, congés à poser avant le 31/12, postes qui se libèrent). Pour chaque élément : un libellé, un nombre et la route de la page où agir. Seulement des nombres : aucun élément n’y est nommé. Un élément à zéro n’est pas renvoyé.",
+    "whenToUse": "Quand l’utilisateur demande ce qu’il a à faire, ce qui l’attend, ses priorités, ses urgences ou un point sur sa journée. Son identité vient de sa connexion : n’envoie aucun paramètre. Présente les éléments dans l’ordre reçu, avec leur nombre, sans en inventer ni en commenter l’absence ; une liste vide : rien n’attend son action. Quand l’utilisateur demande lesquels (quelles demandes, quels agents, quels postes), n’appelle pas cet outil pour lui répondre par un nombre : appelle directement l’outil qui les liste, avec le filtre que porte la route de l’élément (/documents?statut=CREE → list_documents statut=CREE ; /agents?recherche=… → search_agents avec ces critères ; /postes → get_succession_plan). Le même outil de liste, avec ouvrir=true, ouvre la page d’un élément.",
     "method": "GET",
     "url": "{RH_API_URL}/api/a-faire",
     "enabled": true,
@@ -144,8 +145,8 @@
   },
   {
     "name": "open_agent_record",
-    "description": "Propose à l’interface d’ouvrir la fiche d’un agent dans SYGPERS.",
-    "whenToUse": "Quand l’utilisateur veut ouvrir, voir ou afficher la fiche d’un agent dans l’application. agentId est l’identifiant interne (champ id) renvoyé par search_agents ; s’il n’est pas connu, recherche d’abord l’agent et, si plusieurs correspondent, demande lequel. Pour plusieurs agents, appelle l’outil une fois par agent. Transmets aussi son prénom et son nom dans nom, pour le libellé du bouton. Dis que tu proposes d’ouvrir la fiche, sans affirmer qu’elle est ouverte.",
+    "description": "Ouvre la fiche d’un agent dans SYGPERS, ou la propose par un bouton.",
+    "whenToUse": "Quand l’utilisateur veut ouvrir, voir ou afficher la fiche d’un agent dans l’application. agentId est l’identifiant interne de l’agent dans n’importe quel résultat (search_agents, éléments gardés des résultats précédents, départs du plan de relève, titulaire d’un poste, employe_id d’une demande) ; s’il n’est pas connu, recherche d’abord l’agent et, si plusieurs correspondent, demande lequel. Pour plusieurs agents, appelle l’outil une fois par agent, sans ouvrir=true (une seule page peut s’ouvrir) ; pour les montrer ensemble, search_agents avec leurs identifiants affiche leurs fiches en cartes. Transmets aussi son prénom et son nom dans nom, pour le libellé du bouton. « Le deuxième », « celui-ci », « elle » désignent un agent de la dernière liste présentée, dans son ordre : prends son id dans ce résultat ; s’il n’est plus dans la conversation, rappelle la même recherche avec les mêmes critères. Avec ouvrir=true la fiche s’ouvre : dis-le simplement (« J’ouvre la fiche de… ») ; sans, ne dis pas qu’elle est ouverte.",
     "method": "GET",
     "url": "/agents/{agentId}",
     "enabled": true,
@@ -155,7 +156,7 @@
       {
         "name": "agentId",
         "type": "integer",
-        "description": "Identifiant interne de l’agent (champ id d’un résultat de search_agents).",
+        "description": "Identifiant interne de l’agent : son id dans un résultat (search_agents, départs du plan de relève, titulaire d’un poste, employe_id d’une demande).",
         "required": true,
         "location": "path"
       },
@@ -170,8 +171,8 @@
   },
   {
     "name": "open_page",
-    "description": "Propose à l’interface d’ouvrir une page principale de SYGPERS.",
-    "whenToUse": "Quand l’utilisateur veut aller sur la liste des agents, la page des documents, la page de ses activités ou la Gestion des postes (postes libres, postes qui se libèrent, choix d’un agent pour un poste). Aucune autre page n’est accessible par l’assistant : pour une autre page, n’appelle pas cet outil (pas même avec une page voisine). Pour une liste filtrée, ajoute statut (documents) ou dossier (agents) quand la demande le précise. Pour un poste précis de la Gestion des postes (choisir qui l’occupera), ajoute poste : son poste_id (get_succession_plan) ou son id (get_organization_info). Pour montrer dans la page agents les agents d’une recherche (« montre-les dans la liste », « ouvre la page agents avec ces agents »), ajoute recherche : le criteriaJson de la recherche demandée, tel que search_agents le reçoit ; si cette recherche n’a pas encore été faite dans la conversation, fais-la d’abord avec search_agents. Dis que tu proposes d’ouvrir la page, sans affirmer qu’elle est ouverte.",
+    "description": "Ouvre une page principale de SYGPERS, au besoin filtrée, ou la propose par un bouton.",
+    "whenToUse": "Quand l’utilisateur veut aller sur la liste des agents, la page des documents, la page de ses activités ou la Gestion des postes (postes libres, postes qui se libèrent, choix d’un agent pour un poste). Aucune autre page n’est accessible par l’assistant : pour une autre page, n’appelle pas cet outil (pas même avec une page voisine). Pour une liste filtrée, reprends tous les filtres de la demande, ou ceux de la consultation dont tu montres les résultats : documents : statut, type, employe, du, au (les filtres de list_documents) ; agents : dossier ou recherche. Pour un poste précis de la Gestion des postes (choisir qui l’occupera), ajoute poste : son poste_id (get_succession_plan) ou son id (get_organization_info). Pour montrer dans la page agents les agents d’une recherche (« montre-les dans la liste », « ouvre la page agents avec ces agents »), ajoute recherche : le criteriaJson de la recherche demandée, tel que search_agents le reçoit ; si cette recherche n’a pas encore été faite dans la conversation, fais-la d’abord avec search_agents. Avec ouvrir=true la page s’ouvre : dis-le simplement (« J’ouvre… ») ; sans, ne dis pas qu’elle est ouverte.",
     "method": "GET",
     "url": "/{page}",
     "enabled": true,
@@ -188,7 +189,7 @@
       {
         "name": "statut",
         "type": "string",
-        "description": "Page documents seulement, facultatif : APPLICABLE (demandes à appliquer), CREE, APPLIQUE, ANNULE ou ARCHIVE.",
+        "description": "Page documents seulement, facultatif : APPLICABLE (demandes à appliquer), BLOQUE (devenues impossibles), CREE (sans réponse signée), ACCEPTE, REFUSE, APPLIQUE, ANNULE ou ARCHIVE.",
         "required": false,
         "location": "query"
       },
@@ -212,6 +213,53 @@
         "description": "Page postes seulement, facultatif : identifiant du poste dont la fenêtre s’ouvre directement.",
         "required": false,
         "location": "query"
+      },
+      {
+        "name": "type",
+        "type": "string",
+        "description": "Page documents seulement, facultatif : code du type (CONGE, AVANCEMENT, MUTATION, RETRAITE, TITULARISATION).",
+        "location": "query",
+        "required": false
+      },
+      {
+        "name": "employe",
+        "type": "integer",
+        "description": "Page documents seulement, facultatif : id de l’agent concerné (champ id de search_agents, ou employe_id d’une demande).",
+        "location": "query",
+        "required": false
+      },
+      {
+        "name": "du",
+        "type": "string",
+        "description": "Page documents seulement, facultatif : demandes datées à partir de ce jour, AAAA-MM-JJ.",
+        "location": "query",
+        "required": false
+      },
+      {
+        "name": "au",
+        "type": "string",
+        "description": "Page documents seulement, facultatif : demandes datées jusqu’à ce jour inclus, AAAA-MM-JJ.",
+        "location": "query",
+        "required": false
+      }
+    ]
+  },
+  {
+    "name": "open_document",
+    "description": "Ouvre une demande précise dans la page Documents (sa lettre et son suivi), ou la propose par un bouton.",
+    "whenToUse": "Quand l’utilisateur veut voir, ouvrir ou suivre une demande précise. document est son id dans un résultat de list_documents. « La deuxième », « celle de Mialy », « elle » désignent une demande de la dernière liste présentée, dans son ordre ; si son id n’est plus dans la conversation, rappelle list_documents avec les mêmes filtres. Pour plusieurs demandes, ouvre plutôt la liste (list_documents avec ouvrir=true). Avec ouvrir=true la demande s’ouvre : dis-le simplement ; sans, ne dis pas qu’elle est ouverte.",
+    "method": "GET",
+    "url": "/documents",
+    "enabled": true,
+    "sensitive": false,
+    "actionLevel": "NAVIGATE",
+    "parameters": [
+      {
+        "name": "document",
+        "type": "integer",
+        "description": "Identifiant de la demande (champ id de list_documents).",
+        "location": "query",
+        "required": true
       }
     ]
   },
@@ -228,8 +276,8 @@
   },
   {
     "name": "list_documents",
-    "description": "Liste les documents RH (référence, objet, type, statut, date d’effet, applicable, réponse signée : decision_acceptee, decision_signataire, decision_date, decision_motif ; agent concerné avec son service et sa direction), éventuellement d’un seul statut : CREE, ACCEPTE, REFUSE, APPLIQUE, ANNULE, ARCHIVE, ou APPLICABLE. CREE = lettre produite, réponse signée pas encore saisie ; ACCEPTE / REFUSE = réponse signée saisie ; APPLIQUE = effet produit (avancement, mutation, retraite, congé, titularisation). applicable = acceptée et date d’effet accordée atteinte.",
-    "whenToUse": "Demandes existantes, filtrables par agent (employeId, ou agent : son nom complet ou son matricule), par type, par période de création (du, au : AAAA-MM-JJ, bornes incluses) et par statut ; sans filtre, toutes. Présente chaque demande par son type, son agent, sa date d’effet et son état (créée, à appliquer, appliquée, annulée), sans identifiant interne. Pour les ouvrir dans l’interface, utilise open_page avec page=documents et le même statut. Un nom qui correspond à plusieurs agents ou postes renvoie l’erreur AGENT_AMBIGU ou POSTE_AMBIGU avec la liste des candidats (pour un poste : son service) ; un nom sans correspondance est refusé avec un message.",
+    "description": "Liste les documents RH (référence, objet, type, statut, date d’effet, applicable, réponse signée : decision_acceptee, decision_signataire, decision_date, decision_motif ; agent concerné avec son service et sa direction), éventuellement d’un seul statut : CREE, ACCEPTE, REFUSE, APPLIQUE, ANNULE, ARCHIVE, ou APPLICABLE. CREE = lettre produite, réponse signée pas encore saisie (les demandes qui attendent leur réponse signée) ; ACCEPTE / REFUSE = réponse signée saisie ; APPLIQUE = effet produit (avancement, mutation, retraite, congé, titularisation). applicable = acceptée et date d’effet accordée atteinte.",
+    "whenToUse": "Demandes existantes, filtrables par agent (employeId, ou agent : son nom complet ou son matricule), par type, par période de création (du, au : AAAA-MM-JJ, bornes incluses) et par statut ; sans filtre, toutes. Présente chaque demande par son type, son agent, sa date d’effet et son état (créée, à appliquer, appliquée, annulée), sans identifiant interne. Jusqu’à 10 demandes, liste-les, une par ligne ; au-delà, donne le total et ce qui ressort (par type ou par état). Le résultat s’accompagne de sa vue : la même liste dans la page Documents, avec les mêmes filtres. Pour une seule demande, open_document avec son id. Un nom qui correspond à plusieurs agents ou postes renvoie l’erreur AGENT_AMBIGU ou POSTE_AMBIGU avec la liste des candidats (pour un poste : son service) ; un nom sans correspondance est refusé avec un message.",
     "method": "GET",
     "url": "{RH_API_URL}/api/documents/liste",
     "enabled": true,
@@ -278,7 +326,8 @@
         "required": false,
         "location": "query"
       }
-    ]
+    ],
+    "view": "/documents?statut={statut}&employe={employeId}&agent={agent}&type={type}&du={du}&au={au}"
   },
   {
     "name": "prepare_new_document",
@@ -849,7 +898,7 @@
   {
     "name": "get_succession_plan",
     "description": "Gestion des postes : les postes libres aujourd’hui et ceux que des départs à la retraite vont libérer. Renvoie horizon_annees, jusquau, chiffres (postes_libres, places_libres, departs, postes_risque_eleve, postes_concernes, services_touches, risque_eleve_sans_releve), postes_libres (poste_id, poste, description, service, direction, places, occupes, libres, responsable, releve), postes qui se libèrent (poste_id, poste, description, service, direction, occupes, partants, premier_depart, se_vide, responsable, niveau ELEVE | A_SURVEILLER, titulaires_partants, releve), departs (id de l’agent, prenom, nom, poste, service, depart_prevu, motif_depart DEMANDE_RETRAITE | DROIT_RETRAITE, en_retard : droit au départ déjà atteint) et services (service, direction, total, par_annee). releve : l’agent choisi pour le poste {successeur_id, successeur_prenom, successeur_nom, statut A_PREPARER | EN_PREPARATION | PRET, note} ou null (aucun agent choisi). Niveau ELEVE : le poste se vide dans les deux ans, ou c’est un poste de responsable. Choisir un agent ne mute personne : la mutation se fait ensuite par une demande.",
-    "whenToUse": "Postes libres, postes qui se libèrent, départs à venir, services touchés, agent choisi pour un poste. horizon : nombre d’années comptées à partir d’aujourd’hui pour les départs (1 à 10) ; les postes libres sont ceux d’aujourd’hui, quel que soit l’horizon. Réservé au Service du Personnel. La page correspondante s’ouvre avec open_page (page=postes).",
+    "whenToUse": "Postes libres, postes qui se libèrent, départs à venir, services touchés, agent choisi pour un poste. horizon : nombre d’années comptées à partir d’aujourd’hui pour les départs (1 à 10) ; les postes libres sont ceux d’aujourd’hui, quel que soit l’horizon. Réservé au Service du Personnel. Le résultat s’accompagne de sa vue, la Gestion des postes.",
     "method": "GET",
     "url": "{RH_API_URL}/api/releve",
     "enabled": true,
@@ -863,7 +912,8 @@
         "required": false,
         "location": "query"
       }
-    ]
+    ],
+    "view": "/postes?horizon={horizon}"
   },
   {
     "name": "get_succession_candidates",
@@ -903,7 +953,8 @@
         "required": false,
         "location": "query"
       }
-    ]
+    ],
+    "view": "/postes?poste={posteId}"
   },
   {
     "name": "evaluate_candidate",

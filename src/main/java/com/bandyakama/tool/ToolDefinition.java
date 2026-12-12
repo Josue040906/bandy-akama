@@ -49,6 +49,22 @@ public class ToolDefinition {
      */
     private String previewQuery;
 
+    /**
+     * Consultation seulement : la route de l'application qui montre le même
+     * résultat, par exemple « /documents?statut={statut}&type={type} ». Chaque
+     * {paramètre} reprend l'argument de l'appel ; un paramètre d'adresse sans
+     * argument est omis. Bandy en tire un bouton sous la réponse, ou ouvre la
+     * page quand l'utilisateur le demande (argument « ouvrir »).
+     */
+    private String view;
+
+    /** Nom de l'argument, ajouté par Bandy, qui ouvre la page au lieu de la proposer. */
+    public static final String OPEN_ARGUMENT = "ouvrir";
+
+    private static final java.util.regex.Pattern VIEW_ROUTE = java.util.regex.Pattern.compile(
+            "/(?!/)[A-Za-z0-9._~{}/-]*(\\?[A-Za-z][A-Za-z0-9_]{0,40}=[A-Za-z0-9_.{}-]{1,80}"
+                    + "(&[A-Za-z][A-Za-z0-9_]{0,40}=[A-Za-z0-9_.{}-]{1,80})*)?");
+
     @NotBlank
     @Size(max = 4000)
     private String whenToUse;
@@ -106,6 +122,18 @@ public class ToolDefinition {
         this.previewQuery = previewQuery == null || previewQuery.isBlank() ? null : previewQuery.trim();
     }
 
+    public String getView() { return view; }
+    public void setView(String view) {
+        this.view = view == null || view.isBlank() ? null : view.trim();
+    }
+
+    /** Peut ouvrir une page : une navigation, ou une consultation qui déclare sa vue. */
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    public boolean opensPage() {
+        return actionLevel == ToolActionLevel.NAVIGATE
+                || (actionLevel == ToolActionLevel.READ && view != null);
+    }
+
     public List<String> getUserContextFields() { return userContextFields; }
     public void setUserContextFields(List<String> userContextFields) {
         this.userContextFields = userContextFields == null ? List.of() : List.copyOf(userContextFields);
@@ -160,6 +188,37 @@ public class ToolDefinition {
             throw new IllegalArgumentException(
                     "previewQuery est réservé à une tâche confirmée et s'écrit nom=valeur (par exemple apercu=true)."
             );
+        }
+        if (parameters.stream().anyMatch(parameter -> OPEN_ARGUMENT.equals(parameter.getName()))) {
+            throw new IllegalArgumentException(
+                    "Le paramètre « " + OPEN_ARGUMENT + " » est réservé : Bandy l'ajoute lui-même aux outils qui ouvrent une page."
+            );
+        }
+        if (view != null) {
+            if (actionLevel != ToolActionLevel.READ) {
+                throw new IllegalArgumentException("Seule une consultation déclare une vue.");
+            }
+            if (!VIEW_ROUTE.matcher(view).matches() || view.contains("..")) {
+                throw new IllegalArgumentException(
+                        "La vue doit être une route de l’interface, par exemple /documents?statut={statut}."
+                );
+            }
+            java.util.regex.Matcher variables = java.util.regex.Pattern
+                    .compile("\\{([A-Za-z][A-Za-z0-9_]{0,63})}")
+                    .matcher(view);
+            String path = view.split("\\?", 2)[0];
+            while (variables.find()) {
+                String variable = variables.group(1);
+                boolean inPath = path.contains("{" + variable + "}");
+                boolean declared = parameters.stream().anyMatch(parameter ->
+                        parameter.getName().equals(variable) && (!inPath || parameter.isRequired()));
+                if (!declared) {
+                    throw new IllegalArgumentException(
+                            "Chaque variable de la vue doit être un paramètre de l’outil"
+                                    + " (obligatoire dans le chemin) : " + variable
+                    );
+                }
+            }
         }
         if (targetsInterface()) {
             // Navigation et tâche préparée ouvrent une page : méthode GET,

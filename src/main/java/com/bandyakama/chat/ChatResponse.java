@@ -55,7 +55,10 @@ public record ChatResponse(
      * fields contient seulement les valeurs proposées par Bandy : champs à
      * préremplir, ou arguments d'une tâche à confirmer. confirmationId
      * identifie une tâche confirmée, exécutée seulement après le clic
-     * « Confirmer » de l'utilisateur.
+     * « Confirmer » de l'utilisateur. ouvrir : l'utilisateur a demandé d'aller
+     * sur cette page, l'interface l'ouvre aussitôt au lieu de la proposer.
+     * Le type VIEW est la vue d'une consultation : la page qui montre le même
+     * résultat, proposée à côté de la réponse.
      */
     public record Action(
             String type,
@@ -64,7 +67,8 @@ public record ChatResponse(
             @JsonInclude(JsonInclude.Include.NON_EMPTY) Map<String, Object> fields,
             @JsonInclude(JsonInclude.Include.NON_NULL) UUID confirmationId,
             // Ce que l'API a vérifié et dit en clair de la tâche (aperçu) : seulement affiché.
-            @JsonInclude(JsonInclude.Include.NON_EMPTY) Map<String, Object> summary
+            @JsonInclude(JsonInclude.Include.NON_EMPTY) Map<String, Object> summary,
+            @JsonInclude(JsonInclude.Include.NON_DEFAULT) boolean ouvrir
     ) {
         public Action {
             fields = fields == null
@@ -76,15 +80,19 @@ public record ChatResponse(
         }
 
         public Action(String type, String tool, String route, Map<String, Object> fields) {
-            this(type, tool, route, fields, null, null);
+            this(type, tool, route, fields, null, null, false);
         }
 
         public Action withConfirmationId(UUID id) {
-            return new Action(type, tool, route, fields, id, summary);
+            return new Action(type, tool, route, fields, id, summary, ouvrir);
         }
 
         public Action withSummary(Map<String, Object> verified) {
-            return new Action(type, tool, route, fields, confirmationId, verified);
+            return new Action(type, tool, route, fields, confirmationId, verified, ouvrir);
+        }
+
+        public Action opened(boolean open) {
+            return new Action(type, tool, route, fields, confirmationId, summary, open);
         }
     }
 }

@@ -166,4 +166,28 @@ class GeminiAssistantOrchestrationTest {
     }
 
 
+
+    @Test
+    void uneReponseVideDeGeminiEstRejoueeUneFoisPuisSignaleeClairement() {
+        int[] calls = {0};
+        String result = GeminiAssistant.retryingEmptyResponse(() -> {
+            if (calls[0]++ == 0) {
+                throw new java.util.NoSuchElementException("No value present");
+            }
+            return "réponse";
+        });
+        assertEquals("réponse", result);
+        assertEquals(2, calls[0]);
+
+        calls[0] = 0;
+        var failure = org.junit.jupiter.api.Assertions.assertThrows(
+                org.springframework.web.server.ResponseStatusException.class,
+                () -> GeminiAssistant.retryingEmptyResponse(() -> {
+                    calls[0]++;
+                    throw new java.util.NoSuchElementException("No value present");
+                })
+        );
+        assertEquals(502, failure.getStatusCode().value());
+        assertEquals(GeminiAssistant.EMPTY_RESPONSE_ATTEMPTS, calls[0]);
+    }
 }

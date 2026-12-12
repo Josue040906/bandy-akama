@@ -1507,10 +1507,12 @@ class ConversationApiTest {
                 Integer.class,
                 conversationId
         ));
-        // Du résultat sensible, seuls les critères et le total restent pour le tour suivant.
+        // Du résultat sensible, seuls les critères, le total et les identifiants (pour
+        // « celui-ci », « le deuxième ») restent pour le tour suivant.
         JsonNode references = readMemoryJson(conversationId, "result_references");
         assertEquals(1, references.size());
         assertEquals(1, references.get(0).path("result").path("total").asInt());
+        assertEquals(42, references.get(0).path("result").path("elements").get(0).path("id").asInt());
         assertTrue(references.get(0).path("listeAfficheeSousLaReponse").asBoolean());
         String memoire = references.get(0).path("result").toString();
         assertFalse(memoire.contains("RAKOTO") || memoire.contains("Miora")

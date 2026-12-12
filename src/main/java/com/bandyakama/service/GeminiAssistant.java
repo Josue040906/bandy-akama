@@ -37,7 +37,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -305,7 +304,7 @@ public class GeminiAssistant {
                 FunctionResponse.Builder resultBuilder =
                         FunctionResponse.builder()
                                 .name(name)
-                                .response(Collections.singletonMap("output", execution.result()));
+                                .response(execution.forModel());
                 call.id().ifPresent(resultBuilder::id);
                 resultParts.add(Part.builder()
                         .functionResponse(resultBuilder.build())
@@ -416,7 +415,47 @@ public class GeminiAssistant {
                 .build();
     }
 
+    /**
+     * Gemini renvoie parfois une réponse sans contenu (appel de fonction mal
+     * formé, génération interrompue) : le SDK échoue alors en lisant le
+     * candidat, avant d’enregistrer quoi que ce soit dans l’historique de la
+     * conversation. L’appel est donc rejoué une fois tel quel ; s’il reste
+     * vide, l’utilisateur reçoit une erreur explicite plutôt qu’une erreur
+     * interne.
+     */
     private GenerateContentResponse callModel(
+            UUID requestId,
+            TurnMetrics metrics,
+            GenerateContentConfig baseConfig,
+            java.util.function.Function<
+                    GenerateContentConfig,
+                    GenerateContentResponse
+                    > request
+    ) {
+        return retryingEmptyResponse(
+                () -> callModelOnce(requestId, metrics, baseConfig, request)
+        );
+    }
+
+    static <T> T retryingEmptyResponse(java.util.function.Supplier<T> call) {
+        for (int attempt = 1; ; attempt++) {
+            try {
+                return call.get();
+            } catch (java.util.NoSuchElementException emptyResponse) {
+                if (attempt >= EMPTY_RESPONSE_ATTEMPTS) {
+                    throw new ResponseStatusException(
+                            HttpStatus.BAD_GATEWAY,
+                            "Gemini a renvoyé une réponse vide. "
+                                    + "Reformulez ou réessayez la demande."
+                    );
+                }
+            }
+        }
+    }
+
+    static final int EMPTY_RESPONSE_ATTEMPTS = 2;
+
+    private GenerateContentResponse callModelOnce(
             UUID requestId,
             TurnMetrics metrics,
             GenerateContentConfig baseConfig,
@@ -706,22 +745,38 @@ public class GeminiAssistant {
         return AssistantTools.apiRefusal(status, body, objectMapper);
     }
 
-    private Tool toGeminiTool(List<ToolDefinition> definitions) {
+    static Tool toGeminiTool(List<ToolDefinition> definitions) {
         List<FunctionDeclaration> declarations = new ArrayList<>(definitions.stream()
                 .map(definition -> FunctionDeclaration.builder()
                         .name(definition.getName())
                         .description(definition.getDescription()
                                 + "\nQuand l’utiliser : "
                                 + definition.getWhenToUse())
-                        .parameters(toGeminiSchema(definition.getParameters()))
+                        .parameters(toGeminiSchema(definition.getParameters(), definition.opensPage()))
                         .build())
                 .toList());
         return Tool.builder().functionDeclarations(declarations).build();
     }
 
-    private Schema toGeminiSchema(List<ToolParameter> parameters) {
+    /**
+     * L'argument que Bandy ajoute à tout outil qui ouvre une page (navigation,
+     * ou consultation qui déclare sa vue) : le modèle décide, d'après ce que
+     * veut l'utilisateur, si la page s'ouvre ou si elle est seulement proposée.
+     */
+    static final String OPEN_DESCRIPTION = "true quand l’utilisateur veut être conduit sur la page "
+            + "de l’application maintenant (y aller, l’ouvrir, la voir dans l’application), y compris "
+            + "quand il le demande pour des résultats déjà donnés dans la conversation. Omets-le pour "
+            + "une simple question : la page est alors seulement proposée par un bouton.";
+
+    private static Schema toGeminiSchema(List<ToolParameter> parameters, boolean opensPage) {
         Map<String, Schema> properties = new HashMap<>();
         List<String> required = new ArrayList<>();
+        if (opensPage) {
+            properties.put(ToolDefinition.OPEN_ARGUMENT, Schema.builder()
+                    .type("BOOLEAN")
+                    .description(OPEN_DESCRIPTION)
+                    .build());
+        }
         for (ToolParameter parameter : parameters) {
             properties.put(
                     parameter.getName(),
@@ -744,7 +799,7 @@ public class GeminiAssistant {
         return schema.build();
     }
 
-    private String toGeminiType(String type) {
+    private static String toGeminiType(String type) {
         return switch (type.toLowerCase()) {
             case "string" -> "STRING";
             case "integer" -> "INTEGER";

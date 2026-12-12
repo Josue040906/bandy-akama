@@ -26,6 +26,7 @@ public class AssistantConfigurationRepository {
                    t.sensitive AS tool_sensitive,
                    t.action_level AS tool_action_level,
                    t.preview_query AS tool_preview_query,
+                   t.view_route AS tool_view_route,
                    parameter.name AS parameter_name,
                    parameter.type AS parameter_type,
                    parameter.description AS parameter_description,
@@ -85,6 +86,7 @@ public class AssistantConfigurationRepository {
                                 resultSet.getString("tool_action_level")
                         ));
                         definition.setPreviewQuery(resultSet.getString("tool_preview_query"));
+                        definition.setView(resultSet.getString("tool_view_route"));
                     } catch (java.sql.SQLException exception) {
                         throw new IllegalStateException(
                                 "Impossible de lire la configuration d’un outil.",

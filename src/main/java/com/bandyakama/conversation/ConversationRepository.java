@@ -786,13 +786,18 @@ public class ConversationRepository {
             reference.put("toolName", toolResult.name());
             reference.set("arguments", objectMapper.valueToTree(toolResult.arguments()));
             if (sensitiveToolNames.contains(toolResult.name())) {
-                // Résultat sensible : seul son total est gardé, aucune donnée d'agent.
+                // Résultat sensible : son total, et les identifiants de ses éléments dans
+                // l'ordre (sans nom ni autre donnée) pour comprendre « ces agents », « la deuxième ».
                 ObjectNode trace = objectMapper.createObjectNode();
-                if (toolResult.result() instanceof Map<?, ?> result
-                        && result.get("total") instanceof Number total) {
-                    trace.put("total", total.longValue());
+                Long total = com.bandyakama.chat.ResultSize.of(toolResult.result());
+                if (total != null) {
+                    trace.put("total", total);
                 }
-                trace.put("detail", "non conservé (données personnelles)");
+                ArrayNode elements = com.bandyakama.chat.DesignableItems.of(toolResult.result(), objectMapper);
+                if (!elements.isEmpty()) {
+                    trace.set("elements", elements);
+                }
+                trace.put("detail", "données non conservées (données personnelles) : rappelle l’outil avec ces identifiants");
                 reference.set("result", trace);
             } else {
                 reference.set("result", objectMapper.valueToTree(toolResult.result()));

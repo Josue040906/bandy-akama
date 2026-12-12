@@ -225,6 +225,51 @@ public class ToolExecutor {
     }
 
     /**
+     * La vue d'une consultation : la page de l'application qui montre le même
+     * résultat. Les {paramètres} du modèle de route prennent les arguments de
+     * l'appel ; un paramètre d'adresse dont l'argument manque est omis. Les
+     * valeurs sont encodées strictement, comme pour une navigation.
+     */
+    public ChatResponse.Action viewAction(ToolDefinition tool, Map<String, Object> arguments) {
+        String[] parts = tool.getView().split("\\?", 2);
+        UriComponentsBuilder route = UriComponentsBuilder.fromPath(parts[0]);
+        Map<String, Object> variables = new HashMap<>();
+        java.util.regex.Matcher pathVariables = VARIABLE.matcher(parts[0]);
+        while (pathVariables.find()) {
+            variables.put(pathVariables.group(1), normalized(arguments.get(pathVariables.group(1))));
+        }
+        if (parts.length > 1) {
+            for (String pair : parts[1].split("&")) {
+                String[] keyValue = pair.split("=", 2);
+                java.util.regex.Matcher variable = VARIABLE.matcher(keyValue[1]);
+                if (!variable.matches()) {
+                    route.queryParam(keyValue[0], keyValue[1]);
+                    continue;
+                }
+                Object value = arguments.get(variable.group(1));
+                if (value == null || (value instanceof String text && text.isBlank())) {
+                    continue;
+                }
+                variables.put(variable.group(1), normalized(value));
+                route.queryParam(keyValue[0], "{" + variable.group(1) + "}");
+            }
+        }
+        return new ChatResponse.Action(
+                "VIEW",
+                tool.getName(),
+                route.encode().buildAndExpand(variables).toUriString(),
+                Map.of()
+        );
+    }
+
+    private static final java.util.regex.Pattern VARIABLE =
+            java.util.regex.Pattern.compile("\\{([A-Za-z][A-Za-z0-9_]{0,63})}");
+
+    private Object normalized(Object value) {
+        return value instanceof Number number && isWholeNumber(number) ? number.longValue() : value;
+    }
+
+    /**
      * Prépare une tâche confirmée sans l'exécuter : les arguments sont
      * vérifiés maintenant, l'appel n'aura lieu qu'après la confirmation.
      */

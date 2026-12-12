@@ -31,6 +31,13 @@ class CatalogueOutilsTest {
         List<String> erreurs = new ArrayList<>();
         for (JsonNode outil : catalogue) {
             ToolDefinition definition = mapper.treeToValue(outil, ToolDefinition.class);
+            // configure-assistant.ps1 remplace {RH_API_URL} par l'adresse de l'API avant l'enregistrement.
+            definition.setUrl(definition.getUrl().replace("{RH_API_URL}", "https://api.test"));
+            try {
+                definition.validate();
+            } catch (IllegalArgumentException refus) {
+                erreurs.add(outil.path("name").asText() + " : " + refus.getMessage());
+            }
             Set<ConstraintViolation<ToolDefinition>> violations = validator.validate(definition);
             violations.forEach(violation -> erreurs.add(outil.path("name").asText() + " : "
                     + violation.getPropertyPath() + " " + violation.getMessage()));

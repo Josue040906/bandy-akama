@@ -39,8 +39,36 @@ public class AssistantTools {
         this.objectMapper = objectMapper;
     }
 
-    /** Le résultat d'un appel : ce que le modèle reçoit, et ce que l'interface peut en faire. */
-    public record Execution(Object result, boolean sensitive, boolean refused, ChatResponse.Action action) {
+    /**
+     * Le résultat d'un appel : ce que le modèle reçoit, et ce que l'interface
+     * peut en faire. arguments : ceux de l'appel, sans l'argument « ouvrir »
+     * que Bandy ajoute lui-même. view : la page qui montre ce résultat (vue
+     * d'une consultation), null sinon.
+     */
+    public record Execution(Object result, boolean sensitive, boolean refused, ChatResponse.Action action,
+                            ChatResponse.Action view, Map<String, Object> arguments) {
+        public Execution(Object result, boolean sensitive, boolean refused, ChatResponse.Action action) {
+            this(result, sensitive, refused, action, null, Map.of());
+        }
+
+        Execution withArguments(Map<String, Object> callArguments) {
+            return new Execution(result, sensitive, refused, action, view, callArguments);
+        }
+
+        /**
+         * Ce que le modèle reçoit : le résultat, et pour une consultation qui a
+         * une vue, ce que l'interface en fait (bouton proposé ou page ouverte).
+         */
+        public Map<String, Object> forModel() {
+            Map<String, Object> response = new LinkedHashMap<>();
+            response.put("output", result);
+            if (view != null) {
+                response.put("vue", view.ouvrir()
+                        ? "La page de l’application qui montre ce résultat s’ouvre pour l’utilisateur."
+                        : "Un bouton sous ta réponse ouvre ce résultat dans l’application, avec les mêmes filtres.");
+            }
+            return response;
+        }
     }
 
     /** Ce qu'un tour a produit pour l'interface : résultats affichables, actions, états réutilisables. */
@@ -53,18 +81,46 @@ public class AssistantTools {
         /**
          * Range un appel : une navigation ou un formulaire part dans le canal d'actions
          * (sans remplacer l'état actif) ; un refus est transmis au modèle mais n'est ni
-         * affiché ni gardé comme état ; le reste devient un résultat affiché pour ce tour.
+         * affiché ni gardé comme état ; le reste devient un résultat affiché pour ce tour,
+         * accompagné de sa vue quand l'outil en déclare une.
          */
         public void record(String name, Map<String, Object> arguments, Execution execution) {
-            observed.add(new ChatResponse.ToolResult(name, execution.result(), arguments));
+            Map<String, Object> callArguments = execution.arguments().isEmpty() ? arguments : execution.arguments();
+            observed.add(new ChatResponse.ToolResult(name, execution.result(), callArguments));
             if (execution.action() != null) {
-                if (!actions.contains(execution.action())) {
-                    actions.add(execution.action());
-                }
+                addAction(execution.action());
             } else if (!execution.refused()) {
-                states.add(new ChatResponse.ToolState(name, arguments));
-                executed.add(new ChatResponse.ToolResult(name, execution.result(), arguments));
+                states.add(new ChatResponse.ToolState(name, callArguments));
+                executed.add(new ChatResponse.ToolResult(name, execution.result(), callArguments));
+                if (execution.view() != null) {
+                    addAction(execution.view());
+                }
             }
+        }
+
+        /**
+         * Une page n'est proposée qu'une fois : la même route demandée deux fois
+         * (vue d'une consultation puis navigation) garde une seule action, ouverte
+         * si l'une des deux demandait l'ouverture.
+         */
+        private void addAction(ChatResponse.Action action) {
+            for (int i = 0; i < actions.size(); i++) {
+                ChatResponse.Action existing = actions.get(i);
+                if (opensPage(action) && opensPage(existing) && action.route().equals(existing.route())) {
+                    if (action.ouvrir() && !existing.ouvrir()) {
+                        actions.set(i, existing.opened(true));
+                    }
+                    return;
+                }
+                if (action.equals(existing)) {
+                    return;
+                }
+            }
+            actions.add(action);
+        }
+
+        private static boolean opensPage(ChatResponse.Action action) {
+            return action.route() != null && ("NAVIGATE".equals(action.type()) || "VIEW".equals(action.type()));
         }
 
         public ChatResponse response(String message) {
@@ -85,8 +141,31 @@ public class AssistantTools {
         if (definition == null) {
             return refusal(Map.of("ok", false, "message", "Cet outil n’existe pas dans le catalogue : " + name));
         }
+        // « ouvrir » n'est pas un argument de l'outil : Bandy l'ajoute aux outils qui
+        // ouvrent une page, et le retire avant toute vérification ou requête.
+        boolean open = false;
+        if (definition.opensPage() && arguments.containsKey(ToolDefinition.OPEN_ARGUMENT)) {
+            open = Boolean.TRUE.equals(arguments.get(ToolDefinition.OPEN_ARGUMENT));
+            arguments = new LinkedHashMap<>(arguments);
+            arguments.remove(ToolDefinition.OPEN_ARGUMENT);
+        }
+        Map<String, Object> callArguments = arguments;
+        return run(definition, callArguments, open, authorization, requestId, invocationCache, onCacheHit)
+                .withArguments(callArguments);
+    }
+
+    private Execution run(
+            ToolDefinition definition,
+            Map<String, Object> arguments,
+            boolean open,
+            String authorization,
+            UUID requestId,
+            ToolInvocationCache invocationCache,
+            Runnable onCacheHit
+    ) {
+        String name = definition.getName();
         if (definition.targetsInterface()) {
-            return interfaceAction(definition, arguments);
+            return interfaceAction(definition, arguments, open);
         }
         if (definition.getActionLevel() == ToolActionLevel.CONFIRM) {
             return confirmationRequest(definition, arguments, authorization);
@@ -97,14 +176,15 @@ public class AssistantTools {
         if (invocationCache.contains(name, arguments)) {
             onCacheHit.run();
             performanceTelemetry.toolCacheHit(requestId, name);
-            return new Execution(invocationCache.get(name, arguments), sensitive, false, null);
+            return withView(definition, arguments, open,
+                    new Execution(invocationCache.get(name, arguments), sensitive, false, null));
         }
 
         try {
             Object result = toolExecutor.execute(definition, arguments, authorization,
                     requestId == null ? null : requestId.toString());
             invocationCache.put(name, arguments, result);
-            return new Execution(result, sensitive, false, null);
+            return withView(definition, arguments, open, new Execution(result, sensitive, false, null));
         } catch (IllegalArgumentException exception) {
             // Arguments incomplets ou mal typés : le modèle peut les corriger ou demander une précision.
             return refusal(Map.of("ok", false, "message", exception.getMessage()));
@@ -121,6 +201,21 @@ public class AssistantTools {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
                     "Le service métier associé à l’outil n’a pas pu traiter la demande.", exception);
         }
+    }
+
+    /**
+     * Une consultation réussie qui déclare sa vue l'emporte avec elle : la page
+     * du même résultat. Un résultat vide ne propose pas de page vide, sauf si
+     * l'utilisateur a demandé de l'ouvrir.
+     */
+    private Execution withView(ToolDefinition definition, Map<String, Object> arguments, boolean open,
+                               Execution execution) {
+        Long size = com.bandyakama.chat.ResultSize.of(execution.result());
+        if (definition.getView() == null || (!open && size != null && size == 0)) {
+            return execution;
+        }
+        ChatResponse.Action view = toolExecutor.viewAction(definition, arguments).opened(open);
+        return new Execution(execution.result(), execution.sensitive(), false, null, view, arguments);
     }
 
     private static Execution refusal(Map<String, Object> refusal) {
@@ -166,20 +261,22 @@ public class AssistantTools {
     }
 
     /**
-     * Navigation ou tâche préparée : aucune requête, seulement une action
-     * proposée à l'interface. Le modèle apprend ce qui est proposé, jamais que
-     * c'est fait : la page n'est pas ouverte, le formulaire pas enregistré.
+     * Navigation ou tâche préparée : aucune requête, seulement une action pour
+     * l'interface. Une navigation demandée (« ouvrir ») ouvre la page ; sinon
+     * elle est proposée. Un formulaire n'est jamais enregistré par Bandy.
      */
-    private Execution interfaceAction(ToolDefinition definition, Map<String, Object> arguments) {
+    private Execution interfaceAction(ToolDefinition definition, Map<String, Object> arguments, boolean open) {
         ChatResponse.Action action;
         try {
-            action = toolExecutor.interfaceAction(definition, arguments);
+            action = toolExecutor.interfaceAction(definition, arguments).opened(open);
         } catch (IllegalArgumentException exception) {
             return refusal(Map.of("ok", false, "message", exception.getMessage()));
         }
         String message = definition.getActionLevel() == ToolActionLevel.PREPARE
                 ? "L’interface propose à l’utilisateur ce formulaire prérempli ; "
                         + "rien n’est enregistré tant qu’il ne l’a pas vérifié et validé."
+                : open
+                ? "La page s’ouvre pour l’utilisateur."
                 : "L’interface propose à l’utilisateur d’ouvrir cette page ; "
                         + "elle n’est pas encore ouverte.";
         return new Execution(Map.of("ok", true, "route", action.route(), "message", message), false, false, action);
