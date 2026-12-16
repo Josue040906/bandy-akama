@@ -1,4 +1,4 @@
-# Band’IAkam — image de déploiement (Render, ou tout hébergeur Docker).
+# Band’IAkam — image de déploiement (serveur de l'entreprise, ou tout hôte Docker).
 # 1. Construction du jar avec Maven.
 FROM maven:3.9-eclipse-temurin-17 AS construction
 WORKDIR /app
@@ -11,9 +11,9 @@ RUN mvn -q -B -DskipTests package
 FROM eclipse-temurin:17-jre
 WORKDIR /app
 COPY --from=construction /app/target/*.jar app.jar
-# La mémoire suit la taille de la machine (512 Mo sur l'offre gratuite de Render).
+# La mémoire suit la taille allouée au conteneur.
 ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75 -XX:+UseSerialGC" \
     TZ=Indian/Antananarivo
-# Render fournit le port dans PORT (lu par server.port=${PORT:8090}).
+# Le port se change par la variable PORT (lue par server.port=${PORT:8090}).
 EXPOSE 8090
 CMD ["java", "-jar", "app.jar"]
