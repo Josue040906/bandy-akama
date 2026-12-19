@@ -111,6 +111,18 @@ both backend processes itself.
 Run project checks separately: `.\mvnw.cmd test` in `assistant-rh-api`,
 `mvn test` in Bandy, and `npm run lint` plus `npm run build` in `chatfronty`.
 
+## Documentation search
+
+Bandy can store texts (official texts, internal procedures, application rules, guides) and find the passages that answer a question. Search combines shared words and meaning (`gemini-embedding-2` vectors kept in an ordinary column, compared in Java): no PostgreSQL extension is needed. If Gemini is unavailable, the word search continues alone.
+
+A documentation folder holds UTF-8 Markdown files, one passage per `##` heading, and a `documents.json` list (`code`, `file`, `title`, `nature`, `domain`, `version`; an official text also needs `organization`, `officialReference` and `validFrom`, and may have `validTo`). With Bandy running:
+
+`.\scripts\import-documentation.ps1 -Folder D:\path\to\folder`
+
+Only new or changed passages are sent to Gemini. The free tier limits the texts per minute: the script waits and finishes the missing vectors. `GET /api/documentation/recherche?question=...` requires a user token; importing, listing (`GET /api/documentation`) and withdrawing (`DELETE /api/documentation/{code}`) require the registration key. `BANDY_EMBEDDING_MODEL` changes the model, or disables the search by meaning when empty.
+
+Measure the search with `mvn test -Dtest=DocumentationBenchTest -Dbench.documentation=D:/path/to/folder`; the questions are in `src/test/resources/bench/documentation.json`.
+
 ## Assistant profile
 
 The initial profile is inserted into PostgreSQL only when the profile table is empty. Update the active database profile by editing `scripts/config/assistant-profile.json` and running `.\scripts\configure-assistant.ps1`; the script sends a `PUT /api/assistant/profile`. The profile is also manageable through `GET` or `PUT /api/assistant/profile` with the `X-Bandy-Registration-Key` header:

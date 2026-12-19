@@ -466,7 +466,7 @@ public class ConversationRepository {
     ) {
         List<ConversationPromptContext.Message> history =
                 historyForRequest(conversationId, requestId);
-        String serializedHistory = compactJson(
+        String serializedHistory = latestMessagesJson(
                 objectMapper.valueToTree(history),
                 maxContextCharacters / 2
         );
@@ -947,7 +947,7 @@ public class ConversationRepository {
         appendContextBlock(
                 context,
                 "Références aux résultats métier précédents :",
-                compactJson(resultReferences, contextCharacterLimit / 4),
+                sharedJson(resultReferences, contextCharacterLimit / 4),
                 contextCharacterLimit / 4,
                 contextCharacterLimit
         );
@@ -986,6 +986,70 @@ public class ConversationRepository {
                 .append('\n');
     }
 
+    /**
+     * L'historique qui tient dans la place donnée : quand elle manque, ce sont
+     * les messages les plus anciens qui partent, jamais la fin de l'échange. Un
+     * message gardé l'est en entier, et l'extrait commence par l'utilisateur.
+     */
+    String latestMessagesJson(JsonNode history, int maxCharacters) {
+        String serialized = toJson(history);
+        if (!history.isArray() || serialized.length() <= maxCharacters) {
+            return serialized;
+        }
+        int used = 2;
+        int first = history.size();
+        while (first > 0) {
+            int length = toJson(history.get(first - 1)).length() + 1;
+            if (used + length > maxCharacters) {
+                break;
+            }
+            used += length;
+            first--;
+        }
+        for (int i = first; i < history.size(); i++) {
+            if ("user".equals(history.get(i).path("role").asText())) {
+                first = i;
+                break;
+            }
+        }
+        ArrayNode kept = objectMapper.createArrayNode();
+        for (int i = first; i < history.size(); i++) {
+            kept.add(history.get(i));
+        }
+        return toJson(kept);
+    }
+
+    /**
+     * Une liste dont chaque élément garde sa place : les éléments courts (les
+     * agents trouvés) restent entiers, seuls les plus longs sont réduits, à
+     * parts égales. Un long résultat n'en fait donc jamais oublier un autre.
+     */
+    String sharedJson(JsonNode items, int maxCharacters) {
+        String serialized = toJson(items);
+        if (!items.isArray() || serialized.length() <= maxCharacters) {
+            return serialized;
+        }
+        List<Integer> lengths = new java.util.ArrayList<>();
+        items.forEach(item -> lengths.add(toJson(item).length()));
+        java.util.Collections.sort(lengths);
+        // Deux crochets, et une virgule entre deux éléments.
+        int available = Math.max(0, maxCharacters - 1 - items.size());
+        int share = 0;
+        for (int i = 0; i < lengths.size(); i++) {
+            share = available / (lengths.size() - i);
+            if (lengths.get(i) > share) {
+                break;
+            }
+            available -= lengths.get(i);
+        }
+        ArrayNode kept = objectMapper.createArrayNode();
+        for (JsonNode item : items) {
+            kept.add(toJson(item).length() <= share ? item : compactJsonNode(item, share));
+        }
+        String shared = toJson(kept);
+        return shared.length() <= maxCharacters ? shared : compactJson(items, maxCharacters);
+    }
+
     private String compactJson(JsonNode value, int maxCharacters) {
         if (maxCharacters <= 2) {
             return "{}";
@@ -1004,9 +1068,15 @@ public class ConversationRepository {
             return objectMapper.createObjectNode();
         }
         if (value.isTextual()) {
-            return objectMapper.getNodeFactory().textNode(
-                    truncate(value.textValue(), maxCharacters - 2)
-            );
+            // Guillemets et retours à la ligne s'allongent en JSON : le texte est
+            // raccourci d'autant, au lieu d'être écarté parce qu'il dépasse.
+            String text = truncate(value.textValue(), maxCharacters - 2);
+            int excess = toJson(text).length() - maxCharacters;
+            while (excess > 0 && !text.isEmpty()) {
+                text = truncate(text, Math.max(0, text.length() - Math.max(1, excess / 6)));
+                excess = toJson(text).length() - maxCharacters;
+            }
+            return objectMapper.getNodeFactory().textNode(text);
         }
         if (value.isArray()) {
             ArrayNode compacted = objectMapper.createArrayNode();
