@@ -31,8 +31,9 @@ class CatalogueOutilsTest {
         List<String> erreurs = new ArrayList<>();
         for (JsonNode outil : catalogue) {
             ToolDefinition definition = mapper.treeToValue(outil, ToolDefinition.class);
-            // configure-assistant.ps1 remplace {RH_API_URL} par l'adresse de l'API avant l'enregistrement.
-            definition.setUrl(definition.getUrl().replace("{RH_API_URL}", "https://api.test"));
+            // configure-assistant.ps1 remplace {RH_API_URL} et {BANDY_API_URL} avant l'enregistrement.
+            definition.setUrl(definition.getUrl().replace("{RH_API_URL}", "https://api.test")
+                    .replace("{BANDY_API_URL}", "https://bandy.test"));
             try {
                 definition.validate();
             } catch (IllegalArgumentException refus) {

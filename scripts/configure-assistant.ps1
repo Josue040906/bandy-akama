@@ -84,13 +84,14 @@ if ($savedProfile.instructions -ne $profile.instructions -or $savedProfile.role 
 }
 Write-Output "Profile applied: $($savedProfile.name)"
 
-# Tools: {RH_API_URL} in the catalogue is replaced by the RH API base URL.
+# Tools: {RH_API_URL} in the catalogue is replaced by the RH API base URL,
+# {BANDY_API_URL} by Bandy's own base URL (documentation search).
 $tools = @(Read-Config 'tools.json')
 $toolsUri = "$baseUri/api/tools"
 $existingNames = @(Invoke-Bandy 'Get' $toolsUri |
     ForEach-Object { $_.name })
 foreach ($tool in $tools) {
-    $tool.url = $tool.url.Replace('{RH_API_URL}', $rhApiUrl.TrimEnd('/'))
+    $tool.url = $tool.url.Replace('{RH_API_URL}', $rhApiUrl.TrimEnd('/')).Replace('{BANDY_API_URL}', $bandyApiUrl.TrimEnd('/'))
     if ($existingNames -contains $tool.name) {
         $saved = Invoke-Bandy 'Put' "$toolsUri/$($tool.name)" $tool
     } else {

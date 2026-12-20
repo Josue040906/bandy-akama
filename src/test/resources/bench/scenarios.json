@@ -61,8 +61,8 @@
     "tours": [{ "message": "c'est quoi le salaire de RAKOTO Jean ?", "relire": true }]
   },
   {
-    "id": "S13", "titre": "Question générale sans donnée RH",
-    "tours": [{ "message": "c'est quoi un échelon dans la fonction publique ?", "outil": "aucun" }]
+    "id": "S13", "titre": "Question générale : la documentation répond",
+    "tours": [{ "message": "c'est quoi un échelon dans la fonction publique ?", "outil": "search_documentation" }]
   },
   {
     "id": "S14", "titre": "Annonce d'une nouvelle question puis question",
@@ -176,5 +176,17 @@
       { "message": "les femmes du service du personnel de plus de 26 ans", "outil": "search_agents", "attendus": ["sexe=F", "age=26", "*~personnel"] },
       { "message": "montre-les dans la page agents", "outil": "open_page", "attendus": ["page=agents", "recherche~personnel"] }
     ]
+  },
+  {
+    "id": "S33", "titre": "Règle documentée : durée avant un avancement",
+    "tours": [{ "message": "combien de temps faut-il rester dans un échelon avant d'avancer ?", "outil": "search_documentation" }]
+  },
+  {
+    "id": "S34", "titre": "Règle non documentée : dire qu'elle ne l'est pas",
+    "tours": [{ "message": "quelle est la prime d'un chef de service ?", "relire": true }]
+  },
+  {
+    "id": "S35", "titre": "« Comment faire » : expliquer les étapes sans agir",
+    "tours": [{ "message": "comment on saisit la réponse signée d'une demande ?", "outil": "search_documentation" }]
   }
 ]

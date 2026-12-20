@@ -1061,5 +1061,24 @@
         "location": "query"
       }
     ]
+  },
+  {
+    "name": "search_documentation",
+    "description": "Cherche dans la documentation de SYGPERS les passages qui répondent à une question : guide d’utilisation, règles appliquées par l’application, procédures et textes officiels validés par le Service du Personnel. Renvoie au plus 4 passages, chacun avec son document, sa section, sa nature, son organisme, sa référence, sa version, sa période de validité et son texte. Une liste vide veut dire que rien n’est documenté sur ce point.",
+    "whenToUse": "Pour toute question de règle, de définition, de condition, de durée, de pièce à fournir, de procédure ou de mode d’emploi (« c’est quoi un échelon », « combien de temps avant un avancement », « comment saisir une réponse signée »), et pour expliquer un résultat d’un autre outil. Pas pour les données d’un agent, d’une demande ou de l’organisation : elles viennent des outils SYGPERS, qui font foi pour la situation d’un agent. Envoie la question en une phrase complète, avec les mots de l’utilisateur. Réponds seulement avec ce que disent les passages et nomme le document qui le dit ; n’ajoute aucune règle de mémoire. Si la liste est vide, dis que ce point n’est pas documenté dans SYGPERS et oriente vers le Service du Personnel. Si deux passages se contredisent, signale-le et cite les deux. Un passage hors de sa période de validité ne s’applique plus : dis-le.",
+    "method": "GET",
+    "url": "{BANDY_API_URL}/api/documentation/recherche",
+    "enabled": true,
+    "sensitive": false,
+    "actionLevel": "READ",
+    "parameters": [
+      {
+        "name": "question",
+        "type": "string",
+        "description": "La question de l’utilisateur, reformulée en une phrase complète (500 caractères au plus).",
+        "required": true,
+        "location": "query"
+      }
+    ]
   }
 ]
