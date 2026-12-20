@@ -195,7 +195,7 @@ This is targeted retrieval of structured RH data, not vector-database or
 document-search RAG. Run `.\scripts\configure-assistant.ps1` after deploying
 both APIs to apply the profile and the tool definitions.
 
-Tool definitions make Bandy issue HTTP requests carrying the user's bearer token, so their destinations are restricted by `BANDY_TOOL_ALLOWED_ORIGINS` (property `bandy.tools.allowed-origins`, comma-separated `scheme://host[:port]` origins, default `http://localhost:8080`). Registering a tool outside these origins returns 400, and the executor checks the final URL again before sending anything, so the token never reaches another origin. An empty list allows no destination.
+Tool definitions make Bandy issue HTTP requests carrying the user's bearer token, so their destinations are restricted by `BANDY_TOOL_ALLOWED_ORIGINS` (property `bandy.tools.allowed-origins`, comma-separated `scheme://host[:port]` origins, default `http://localhost:8080,http://localhost:8090`: the RH API, and Bandy itself for `search_documentation`). A list set in `.env` replaces this default, so it must contain both origins. Registering a tool outside these origins returns 400, and the executor checks the final URL again before sending anything, so the token never reaches another origin. An empty list allows no destination.
 
 ## Action channel (contract for the frontend)
 
