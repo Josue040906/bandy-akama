@@ -217,7 +217,7 @@
       {
         "name": "type",
         "type": "string",
-        "description": "Page documents seulement, facultatif : code du type (CONGE, AVANCEMENT, MUTATION, RETRAITE, TITULARISATION).",
+        "description": "Page documents seulement, facultatif : code du type (CONGE, AVANCEMENT, MUTATION, RETRAITE, TITULARISATION, RECLASSEMENT).",
         "location": "query",
         "required": false
       },
@@ -308,7 +308,7 @@
       {
         "name": "type",
         "type": "string",
-        "description": "Facultatif : code du type (CONGE, AVANCEMENT, MUTATION, RETRAITE, TITULARISATION).",
+        "description": "Facultatif : code du type (CONGE, AVANCEMENT, MUTATION, RETRAITE, TITULARISATION, RECLASSEMENT).",
         "required": false,
         "location": "query"
       },
