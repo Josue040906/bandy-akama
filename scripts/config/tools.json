@@ -134,7 +134,7 @@
   },
   {
     "name": "get_my_tasks",
-    "description": "Le point du jour de l’utilisateur connecté : d’abord ce qui attend son action (demandes dont la réponse signée n’est pas saisie, demandes acceptées à appliquer, dossiers incomplets…), puis ce qui arrive (anciennetés d’échelon du mois, départs à la retraite possibles dans l’année, congés à poser avant le 31/12, postes qui se libèrent). Pour chaque élément : un libellé, un nombre et la route de la page où agir. Seulement des nombres : aucun élément n’y est nommé. Un élément à zéro n’est pas renvoyé.",
+    "description": "Le point du jour de l’utilisateur connecté : d’abord ce qui attend son action (demandes dont la réponse signée n’est pas saisie, demandes acceptées à appliquer, dossiers incomplets, opérations dont une pièce justificative manque…), puis ce qui arrive (anciennetés d’échelon du mois, départs à la retraite possibles dans l’année, congés à poser avant le 31/12, postes qui se libèrent). Pour chaque élément : un libellé, un nombre et la route de la page où agir. Seulement des nombres : aucun élément n’y est nommé. Un élément à zéro n’est pas renvoyé.",
     "whenToUse": "Quand l’utilisateur demande ce qu’il a à faire, ce qui l’attend, ses priorités, ses urgences ou un point sur sa journée. Son identité vient de sa connexion : n’envoie aucun paramètre. Présente les éléments dans l’ordre reçu, avec leur nombre, sans en inventer ni en commenter l’absence ; une liste vide : rien n’attend son action. Quand l’utilisateur demande lesquels (quelles demandes, quels agents, quels postes), n’appelle pas cet outil pour lui répondre par un nombre : appelle directement l’outil qui les liste, avec le filtre que porte la route de l’élément (/documents?statut=CREE → list_documents statut=CREE ; /agents?recherche=… → search_agents avec ces critères ; /postes → get_succession_plan). Le même outil de liste, avec ouvrir=true, ouvre la page d’un élément.",
     "method": "GET",
     "url": "{RH_API_URL}/api/a-faire",
@@ -1080,5 +1080,45 @@
         "location": "query"
       }
     ]
+  },
+  {
+    "name": "get_required_documents",
+    "description": "Les pièces justificatives demandées pour une opération de carrière, telles que le Service du Personnel les a réglées dans SYGPERS : pour chacune, son nom (libelle), si elle est obligatoire et son ordre. Les opérations sont AVANCEMENT (avancement d’échelon), RECLASSEMENT, TITULARISATION, MUTATION, RETRAITE (départ à la retraite), CONGE et DEPART (démission, décès, fin de contrat…). Sans opération, renvoie la liste de chaque opération (operation, nom, pieces, avec active=false pour une pièce retirée). Une liste vide : aucune pièce demandée.",
+    "whenToUse": "Quand l’utilisateur demande quelles pièces, quels documents ou quel dossier il faut pour une opération (« quelles pièces pour un reclassement ? »). Choisis l’opération d’après sa question ; si elle n’est pas claire, envoie la requête sans opération. Cite les pièces dans l’ordre reçu, en disant lesquelles sont obligatoires ; une pièce retirée (active=false) n’est plus demandée. Une pièce obligatoire manquante ne bloque pas l’opération : le dossier est seulement signalé incomplet. Pour expliquer à quoi sert une pièce, utilise la documentation. Pour savoir ce qui manque au dossier d’un agent, utilise get_missing_documents.",
+    "method": "GET",
+    "url": "{RH_API_URL}/api/pieces-justificatives",
+    "enabled": true,
+    "sensitive": false,
+    "actionLevel": "READ",
+    "parameters": [
+      {
+        "name": "operation",
+        "type": "string",
+        "description": "AVANCEMENT, RECLASSEMENT, TITULARISATION, MUTATION, RETRAITE, CONGE ou DEPART ; vide pour toutes les opérations.",
+        "required": false,
+        "location": "query"
+      }
+    ],
+    "view": "/administration/pieces"
+  },
+  {
+    "name": "get_missing_documents",
+    "description": "Les opérations de carrière auxquelles il manque au moins une pièce justificative obligatoire, de la plus récente à la plus ancienne : total, puis operations avec, pour chacune, l’agent (employe_id, matricule, nom, prenom), l’opération (operation_code, nom_operation), sa date d’effet (date_effet) et les pièces qui manquent (pieces_manquantes, nombre_manquantes). Avec employeId, seulement les opérations de cet agent.",
+    "whenToUse": "Quand l’utilisateur demande quelles pièces manquent, quels dossiers sont incomplets côté pièces, ou ce qu’il reste à fournir pour un agent ou une opération. Pour un agent nommé, trouve d’abord son identifiant (search_agents), puis envoie employeId. Une liste vide : aucune pièce obligatoire ne manque. Ne confonds pas avec les dossiers d’agents incomplets du point du jour (CIN, photo…), qui concernent la fiche de l’agent.",
+    "method": "GET",
+    "url": "{RH_API_URL}/api/pieces-justificatives/incompletes",
+    "enabled": true,
+    "sensitive": true,
+    "actionLevel": "READ",
+    "parameters": [
+      {
+        "name": "employeId",
+        "type": "integer",
+        "description": "Identifiant de l’agent (id de search_agents) ; vide pour tous les agents.",
+        "required": false,
+        "location": "query"
+      }
+    ],
+    "view": "/pieces-manquantes"
   }
 ]

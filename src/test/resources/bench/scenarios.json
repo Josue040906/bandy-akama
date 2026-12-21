@@ -188,5 +188,13 @@
   {
     "id": "S35", "titre": "« Comment faire » : expliquer les étapes sans agir",
     "tours": [{ "message": "comment on saisit la réponse signée d'une demande ?", "outil": "search_documentation" }]
+  },
+  {
+    "id": "S36", "titre": "Pièces demandées pour une opération",
+    "tours": [{ "message": "quelles pièces faut-il pour un reclassement ?", "outil": "get_required_documents", "attendus": ["operation=RECLASSEMENT"] }]
+  },
+  {
+    "id": "S37", "titre": "Pièces qui manquent, tous agents confondus",
+    "tours": [{ "message": "quels dossiers ont encore des pièces manquantes ?", "outil": "get_missing_documents" }]
   }
 ]
