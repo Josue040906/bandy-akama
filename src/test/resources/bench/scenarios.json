@@ -196,5 +196,9 @@
   {
     "id": "S37", "titre": "Pièces qui manquent, tous agents confondus",
     "tours": [{ "message": "quels dossiers ont encore des pièces manquantes ?", "outil": "get_missing_documents" }]
+  },
+  {
+    "id": "S38", "titre": "Reclassement d’un agent selon son diplôme",
+    "tours": [{ "message": "est-ce que Faly RAVELOJAONA doit être reclassé ?", "outil": "check_reclassement" }]
   }
 ]
