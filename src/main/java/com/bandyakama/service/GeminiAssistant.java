@@ -279,7 +279,12 @@ public class GeminiAssistant {
                     .flatMap(Optional::stream)
                     .toList();
             if (calls.isEmpty()) {
-                return outcome.response(response.text());
+                if (hasText(response)) {
+                    return outcome.response(response.text());
+                }
+                // Gemini s'est arrêté sans texte : la réponse finale, sans
+                // outil, est demandée plutôt que de renvoyer une bulle vide.
+                break;
             }
 
             metrics.toolRounds++;
@@ -340,7 +345,7 @@ public class GeminiAssistant {
                 .flatMap(Optional::stream)
                 .findAny()
                 .isPresent();
-        if (!hasMoreCalls) {
+        if (!hasMoreCalls && hasText(response)) {
             return outcome.response(response.text());
         }
 
@@ -384,6 +389,11 @@ public class GeminiAssistant {
             finalMessage = AssistantTools.NO_RELIABLE_ANSWER;
         }
         return outcome.response(finalMessage);
+    }
+
+    static boolean hasText(GenerateContentResponse response) {
+        String text = response.text();
+        return text != null && !text.isBlank();
     }
 
     static List<Content> toGeminiHistory(

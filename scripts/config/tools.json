@@ -12,7 +12,7 @@
       {
         "name": "criteriaJson",
         "type": "string",
-        "description": "AST JSON en chaîne : {\"must\":[],\"should\":[],\"must_not\":[],\"minimum_should_match\":0,\"limit\":20,\"offset\":0}. must=ET, should=OU, must_not=NON ; groupe {\"bool\":{…}} ; liste de l’agent {\"collection\":\"diplomes\",\"must\":[…]} = au moins un élément qui répond. Feuille : field, operator, value (upperValue : borne haute de BETWEEN). Agent : id, matricule, cin, nom, prenom, personne, sexe, adresse, telephone, email, lieu_naissance, lieu_travail, residence, poste, division, service, direction, categorie, corps, type_emploi, parcours, grade, indice, classe, echelon, en_conge_jusquau, solde_conge, date_retraite, date_depart, motif_depart, situation (EN_ACTIVITE, PARTI ; sans ce critère, seuls les agents en activité), age, anciennete_echelon, date_naissance, date_embauche, date_anciennete_echelon. Listes : diplomes (niveau, domaine, etablissement, ville, mention, date_obtention), carriere (categorie, grade, indice, classe, echelon, date_debut, date_fin), affectations (poste, service, direction, date_debut, date_fin), avancements (type, statut, date_decision, date_effet), documents (type, statut, objet, date_document), conges (date_debut, date_fin, jours), langues (langue, niveau), competences (libelle), formations (intitule, organisme, annee). niveau et classe : rang comparé par libellé (GTE « Licence »). type_emploi : Fonctionnaire, Agent contractuel, Stagiaire. grade : code (3C2E, A11E) ou libellé (« 2e classe »), CONTAINS. Opérateurs selon le type : EQ, NE, CONTAINS, FUZZY, FUZZY_PERSON, GT, GTE, LT, LTE, BETWEEN, BEFORE, AFTER, WITHIN_LAST_MONTHS, WITHIN_LAST_YEARS, WITHIN_NEXT_MONTHS, OLDER_THAN_YEARS ; sans value : TODAY_OR_BEFORE, IS_EMPTY, IS_NOT_EMPTY. GROUP : \"groupBy\":[\"direction\",\"sexe\"] (agent ou liste.champ ; date par année), \"measures\":[{\"operator\":\"AVG\",\"field\":\"age\"}] (AVG, MIN, MAX, SUM sur un nombre de l’agent ; MIN, MAX sur une date). sortBy : score, nom, prenom, age, date_embauche, poste, service ou direction ; sortDirection ASC ou DESC.",
+        "description": "AST JSON en chaîne : {\"must\":[],\"should\":[],\"must_not\":[],\"minimum_should_match\":0,\"limit\":20,\"offset\":0}. must=ET, should=OU, must_not=NON ; groupe {\"bool\":{…}} ; liste de l’agent {\"collection\":\"diplomes\",\"must\":[…]} = au moins un élément qui répond. Feuille : field, operator, value (upperValue : borne haute de BETWEEN). Agent : id, matricule, cin, nom, prenom, personne, sexe, adresse, telephone, email, lieu_naissance, residence, poste, division, service, direction, categorie, corps, type_emploi, parcours, grade, indice, classe, echelon, en_conge_jusquau, solde_conge, date_retraite, date_depart, motif_depart, situation (EN_ACTIVITE, PARTI ; sans ce critère, seuls les agents en activité), age, anciennete_echelon, date_naissance, date_embauche, date_anciennete_echelon. Listes : diplomes (niveau, domaine, etablissement, ville, mention, date_obtention), carriere (categorie, grade, indice, classe, echelon, date_debut, date_fin), affectations (poste, service, direction, date_debut, date_fin), avancements (type, statut, date_decision, date_effet), documents (type, statut, objet, date_document), conges (date_debut, date_fin, jours), langues (langue, niveau), competences (libelle), formations (intitule, organisme, annee). niveau et classe : rang comparé par libellé (GTE « Licence »). type_emploi : Fonctionnaire, Agent contractuel, Stagiaire. grade : code (3C2E, A11E) ou libellé (« 2e classe »), CONTAINS. Opérateurs selon le type : EQ, NE, CONTAINS, FUZZY, FUZZY_PERSON, GT, GTE, LT, LTE, BETWEEN, BEFORE, AFTER, WITHIN_LAST_MONTHS, WITHIN_LAST_YEARS, WITHIN_NEXT_MONTHS, OLDER_THAN_YEARS ; sans value : TODAY_OR_BEFORE, IS_EMPTY, IS_NOT_EMPTY. GROUP : \"groupBy\":[\"direction\",\"sexe\"] (agent ou liste.champ ; date par année), \"measures\":[{\"operator\":\"AVG\",\"field\":\"age\"}] (AVG, MIN, MAX, SUM sur un nombre de l’agent ; MIN, MAX sur une date). sortBy : score, nom, prenom, age, date_embauche, poste, service ou direction ; sortDirection ASC ou DESC.",
         "required": true,
         "location": "body"
       },
@@ -382,13 +382,6 @@
         "location": "body"
       },
       {
-        "name": "lieuTravailSouhaite",
-        "type": "string",
-        "description": "Lieu de travail souhaité, pour une demande de mutation.",
-        "required": false,
-        "location": "body"
-      },
-      {
         "name": "serviceSouhaiteId",
         "type": "integer",
         "description": "Mutation : identifiant du service souhaité (get_organization_info).",
@@ -421,7 +414,7 @@
   {
     "name": "create_document_draft",
     "description": "Crée directement une demande RH (statut Créé) après confirmation de l’utilisateur : une carte récapitulative s’affiche, rien n’est créé avant son clic « Confirmer ». La demande produit la lettre à faire signer ; une fois la réponse signée saisie dans Documents (acceptée ou refusée), une demande acceptée s’applique à la date d’effet accordée, ce qui produit son effet (avancement, mutation, retraite, congé, titularisation).",
-    "whenToUse": "Pour aller vite quand l’utilisateur demande un document RH et que tout est connu : type (typeDocumentId de list_document_types), agent (employeId : champ id de search_agents, ou de get_my_profile pour l’utilisateur lui-même), destinataire et données du type. S’il manque une information obligatoire, demande-la en une question ; si l’utilisateur veut relire un formulaire, utilise prepare_new_document.\nDonnées par type : congé : dateDebut, dateFin, motif ; avancement : dateEffetSouhaitee (obligatoire ; l’API refuse une date avant celle où l’avancement devient possible et la donne), motif ; titularisation : dateEffetSouhaitee (obligatoire), motif ; retraite : dateDepartSouhaitee, motif, observation ; mutation : motif et dateEffetSouhaitee obligatoires, et soit un nouveau service avec son poste (serviceSouhaiteId et posteSouhaiteId, de get_organization_info), soit un lieuTravailSouhaite seul ; une direction seule ou un service sans poste est refusé par l’API. N’envoie que les données du type choisi, dates au format AAAA-MM-JJ, sans rien inventer.\nL’API vérifie la demande avant la carte : un refus te revient, explique-le et propose de corriger. Sinon, récapitule en une phrase à partir de verifieParLApi (type, agent, dates) et invite à confirmer : à ce stade rien n’est créé, ne dis jamais « créé » ni « enregistré » avant que l’utilisateur ait cliqué sur « Confirmer ». Après confirmation, le document est créé au statut CREE et se vérifie dans la page Documents.\nDemande venue d’une pièce jointe : renseigne constatsPiece avec ce que la pièce seule permet de constater : dis toujours si un tampon est visible ou non, et si une signature l’est ; le nom tel qu’il est écrit s’il diffère du dossier ; ce qu’elle demande quand l’API le calcule elle-même (par exemple la situation demandée sur une demande d’avancement). Ne recopie ni les dates, ni le motif, ni le destinataire. Puis compare la pièce à verifieParLApi et signale chaque écart dans ta réponse, sans le corriger.",
+    "whenToUse": "Pour aller vite quand l’utilisateur demande un document RH et que tout est connu : type (typeDocumentId de list_document_types), agent (employeId : champ id de search_agents, ou de get_my_profile pour l’utilisateur lui-même), destinataire et données du type. S’il manque une information obligatoire, demande-la en une question ; si l’utilisateur veut relire un formulaire, utilise prepare_new_document.\nDonnées par type : congé : dateDebut, dateFin, motif ; avancement : dateEffetSouhaitee (obligatoire ; l’API refuse une date avant celle où l’avancement devient possible et la donne), motif ; titularisation : dateEffetSouhaitee (obligatoire), motif ; retraite : dateDepartSouhaitee, motif, observation ; mutation : motif et dateEffetSouhaitee obligatoires, et le poste souhaité (posteSouhaiteId, avec son serviceSouhaiteId, de get_organization_info) ; sans poste, l’API refuse la demande. N’envoie que les données du type choisi, dates au format AAAA-MM-JJ, sans rien inventer.\nL’API vérifie la demande avant la carte : un refus te revient, explique-le et propose de corriger. Sinon, récapitule en une phrase à partir de verifieParLApi (type, agent, dates) et invite à confirmer : à ce stade rien n’est créé, ne dis jamais « créé » ni « enregistré » avant que l’utilisateur ait cliqué sur « Confirmer ». Après confirmation, le document est créé au statut CREE et se vérifie dans la page Documents.\nDemande venue d’une pièce jointe : renseigne constatsPiece avec ce que la pièce seule permet de constater : dis toujours si un tampon est visible ou non, et si une signature l’est ; le nom tel qu’il est écrit s’il diffère du dossier ; ce qu’elle demande quand l’API le calcule elle-même (par exemple la situation demandée sur une demande d’avancement). Ne recopie ni les dates, ni le motif, ni le destinataire. Puis compare la pièce à verifieParLApi et signale chaque écart dans ta réponse, sans le corriger.",
     "method": "POST",
     "url": "{RH_API_URL}/api/documents/demandes",
     "enabled": true,
@@ -482,13 +475,6 @@
         "name": "observation",
         "type": "string",
         "description": "Retraite : observation éventuelle.",
-        "required": false,
-        "location": "body.donnees"
-      },
-      {
-        "name": "lieuTravailSouhaite",
-        "type": "string",
-        "description": "Mutation : lieu de travail souhaité.",
         "required": false,
         "location": "body.donnees"
       },
@@ -695,13 +681,6 @@
         "location": "body",
         "required": false,
         "description": "Date d’embauche, AAAA-MM-JJ."
-      },
-      {
-        "name": "lieuTravail",
-        "type": "string",
-        "location": "body",
-        "required": false,
-        "description": "Lieu de travail."
       },
       {
         "name": "serviceId",

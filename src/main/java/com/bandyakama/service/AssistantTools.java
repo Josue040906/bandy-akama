@@ -123,8 +123,10 @@ public class AssistantTools {
             return action.route() != null && ("NAVIGATE".equals(action.type()) || "VIEW".equals(action.type()));
         }
 
+        /** Une réponse a toujours un texte : sans lui, l'écran ne saurait pas que le tour est fini. */
         public ChatResponse response(String message) {
-            return new ChatResponse(message, List.copyOf(executed), null, actions, List.copyOf(states));
+            String text = message == null || message.isBlank() ? NO_RELIABLE_ANSWER : message;
+            return new ChatResponse(text, List.copyOf(executed), null, actions, List.copyOf(states));
         }
     }
 

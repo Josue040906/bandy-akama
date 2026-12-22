@@ -200,6 +200,16 @@ class VuesEtNavigationTest {
         assertEquals("PREPARE", tour.actions.get(0).type());
     }
 
+    @Test
+    void unTourSansTexteRenvoieQuandMemeUneReponse() {
+        AssistantTools.TurnOutcome tour = new AssistantTools.TurnOutcome();
+
+        assertEquals(AssistantTools.NO_RELIABLE_ANSWER, tour.response("").message());
+        assertEquals(AssistantTools.NO_RELIABLE_ANSWER, tour.response("  ").message());
+        assertEquals(AssistantTools.NO_RELIABLE_ANSWER, tour.response(null).message());
+        assertEquals("Voici le profil.", tour.response("Voici le profil.").message());
+    }
+
     // --- Ce que Gemini voit.
 
     @Test
