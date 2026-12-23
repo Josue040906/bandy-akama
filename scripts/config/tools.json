@@ -211,7 +211,7 @@
   {
     "name": "open_page",
     "description": "Ouvre une page principale de SYGPERS, au besoin filtrée, ou la propose par un bouton.",
-    "whenToUse": "Quand l’utilisateur veut aller sur la liste des agents, la page des documents, la page de ses activités ou la Gestion des postes (postes libres, postes qui se libèrent, choix d’un agent pour un poste). Aucune autre page n’est accessible par l’assistant : pour une autre page, n’appelle pas cet outil (pas même avec une page voisine). Pour une liste filtrée, reprends tous les filtres de la demande, ou ceux de la consultation dont tu montres les résultats : documents : statut, type, employe, du, au (les filtres de list_documents) ; agents : dossier, recherche ou presence. Pour les anciens agents (partis, retraités, démissionnaires…), ajoute presence=partis. Pour un poste précis de la Gestion des postes (choisir qui l’occupera), ajoute poste : son poste_id (get_succession_plan) ou son id (get_organization_info). Pour montrer dans la page agents les agents d’une recherche (« montre-les dans la liste », « ouvre la page agents avec ces agents »), ajoute recherche : le criteriaJson de la recherche demandée, tel que search_agents le reçoit ; si cette recherche n’a pas encore été faite dans la conversation, fais-la d’abord avec search_agents. Avec ouvrir=true la page s’ouvre : dis-le simplement (« J’ouvre… ») ; sans, ne dis pas qu’elle est ouverte.",
+    "whenToUse": "Quand l’utilisateur veut aller sur la liste des agents, la page des documents, celle des archives, la page de ses activités ou la Gestion des postes (postes libres, postes qui se libèrent, choix d’un agent pour un poste). Aucune autre page n’est accessible par l’assistant : pour une autre page, n’appelle pas cet outil (pas même avec une page voisine). Pour une liste filtrée, reprends tous les filtres de la demande, ou ceux de la consultation dont tu montres les résultats : documents et archives : statut, type, employe, du, au (les filtres de list_documents) ; agents : dossier, recherche ou presence. Pour les anciens agents (partis, retraités, démissionnaires…), ajoute presence=partis. Pour un poste précis de la Gestion des postes (choisir qui l’occupera), ajoute poste : son poste_id (get_succession_plan) ou son id (get_organization_info). Pour montrer dans la page agents les agents d’une recherche (« montre-les dans la liste », « ouvre la page agents avec ces agents »), ajoute recherche : le criteriaJson de la recherche demandée, tel que search_agents le reçoit ; si cette recherche n’a pas encore été faite dans la conversation, fais-la d’abord avec search_agents. Avec ouvrir=true la page s’ouvre : dis-le simplement (« J’ouvre… ») ; sans, ne dis pas qu’elle est ouverte.",
     "method": "GET",
     "url": "/{page}",
     "enabled": true,
@@ -221,14 +221,14 @@
       {
         "name": "page",
         "type": "string",
-        "description": "Une seule de ces valeurs : agents, documents, activites, postes. Pour le chef, activites ouvre les activités de tous les utilisateurs ; pour un agent, ses propres activités.",
+        "description": "Une seule de ces valeurs : agents, documents, archives, activites, postes. archives : les documents rangés aux archives (demandes terminées, qui gardent leur statut). Pour le chef, activites ouvre les activités de tous les utilisateurs ; pour un agent, ses propres activités.",
         "required": true,
         "location": "path"
       },
       {
         "name": "statut",
         "type": "string",
-        "description": "Page documents seulement, facultatif : APPLICABLE (demandes à appliquer), BLOQUE (devenues impossibles), CREE (sans réponse signée), ACCEPTE, REFUSE, APPLIQUE, ANNULE ou ARCHIVE.",
+        "description": "Pages documents et archives, facultatif : APPLICABLE (demandes à appliquer), BLOQUE (devenues impossibles), CREE (sans réponse signée), ACCEPTE, REFUSE, APPLIQUE ou ANNULE. Aux archives : REFUSE, APPLIQUE ou ANNULE.",
         "required": false,
         "location": "query"
       },
@@ -322,8 +322,8 @@
   },
   {
     "name": "list_documents",
-    "description": "Liste les documents RH (référence, objet, type, statut, date d’effet, applicable, réponse signée : decision_acceptee, decision_signataire, decision_date, decision_motif ; agent concerné avec son service et sa direction), éventuellement d’un seul statut : CREE, ACCEPTE, REFUSE, APPLIQUE, ANNULE, ARCHIVE, ou APPLICABLE. CREE = lettre produite, réponse signée pas encore saisie (les demandes qui attendent leur réponse signée) ; ACCEPTE / REFUSE = réponse signée saisie ; APPLIQUE = effet produit (avancement, mutation, retraite, congé, titularisation). applicable = acceptée et date d’effet accordée atteinte.",
-    "whenToUse": "Demandes existantes, filtrables par agent (employeId, ou agent : son nom complet ou son matricule), par type, par période de création (du, au : AAAA-MM-JJ, bornes incluses) et par statut ; sans filtre, toutes. Présente chaque demande par son type, son agent, sa date d’effet et son état (créée, à appliquer, appliquée, annulée), sans identifiant interne. Jusqu’à 10 demandes, liste-les, une par ligne ; au-delà, donne le total et ce qui ressort (par type ou par état). Le résultat s’accompagne de sa vue : la même liste dans la page Documents, avec les mêmes filtres. Pour une seule demande, open_document avec son id. Un nom qui correspond à plusieurs agents ou postes renvoie l’erreur AGENT_AMBIGU ou POSTE_AMBIGU avec la liste des candidats (pour un poste : son service) ; un nom sans correspondance est refusé avec un message.",
+    "description": "Liste les documents RH (référence, objet, type, statut, date d’effet, applicable, réponse signée : decision_acceptee, decision_signataire, decision_date, decision_motif ; agent concerné avec son service et sa direction), éventuellement d’un seul statut : CREE, ACCEPTE, REFUSE, APPLIQUE, ANNULE, ou APPLICABLE. Sans archives, les documents rangés aux archives sont exclus ; un document archivé garde son statut (APPLIQUE, REFUSE ou ANNULE) et porte archive_le, le jour de son archivage. CREE = lettre produite, réponse signée pas encore saisie (les demandes qui attendent leur réponse signée) ; ACCEPTE / REFUSE = réponse signée saisie ; APPLIQUE = effet produit (avancement, mutation, retraite, congé, titularisation). applicable = acceptée et date d’effet accordée atteinte.",
+    "whenToUse": "Demandes existantes, filtrables par agent (employeId, ou agent : son nom complet ou son matricule), par type, par période de création (du, au : AAAA-MM-JJ, bornes incluses) et par statut ; sans filtre, toutes celles qui ne sont pas aux archives. Pour les archives (« documents archivés », « archives »), ajoute archives=OUI ; pour tout voir, archives et le reste, archives=TOUS. Présente chaque demande par son type, son agent, sa date d’effet et son état (créée, à appliquer, appliquée, annulée), sans identifiant interne. Jusqu’à 10 demandes, liste-les, une par ligne ; au-delà, donne le total et ce qui ressort (par type ou par état). Le résultat s’accompagne de sa vue : la même liste dans la page Documents, avec les mêmes filtres. Pour une seule demande, open_document avec son id. Un nom qui correspond à plusieurs agents ou postes renvoie l’erreur AGENT_AMBIGU ou POSTE_AMBIGU avec la liste des candidats (pour un poste : son service) ; un nom sans correspondance est refusé avec un message.",
     "method": "GET",
     "url": "{RH_API_URL}/api/documents/liste",
     "enabled": true,
@@ -333,7 +333,7 @@
       {
         "name": "statut",
         "type": "string",
-        "description": "Facultatif : APPLICABLE (acceptées, date d’effet atteinte), CREE, ACCEPTE, REFUSE, APPLIQUE, ANNULE ou ARCHIVE.",
+        "description": "Facultatif : APPLICABLE (acceptées, date d’effet atteinte), CREE, ACCEPTE, REFUSE, APPLIQUE ou ANNULE.",
         "required": false,
         "location": "query"
       },
@@ -371,9 +371,16 @@
         "description": "Facultatif : créées jusqu’à ce jour inclus, AAAA-MM-JJ.",
         "required": false,
         "location": "query"
+      },
+      {
+        "name": "archives",
+        "type": "string",
+        "description": "Facultatif : NON (par défaut, sans les documents archivés), OUI (seulement les archivés) ou TOUS.",
+        "required": false,
+        "location": "query"
       }
     ],
-    "view": "/documents?statut={statut}&employe={employeId}&agent={agent}&type={type}&du={du}&au={au}"
+    "view": "/documents?statut={statut}&employe={employeId}&agent={agent}&type={type}&du={du}&au={au}&archives={archives}"
   },
   {
     "name": "prepare_new_document",
