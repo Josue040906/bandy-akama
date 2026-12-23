@@ -118,5 +118,25 @@
       { "operation": "AVANCEMENT", "domaine": "GRADE", "gele": ["AVANCEMENT", "RECLASSEMENT", "TITULARISATION"] },
       { "operation": "RECLASSEMENT", "domaine": "GRADE", "gele": ["AVANCEMENT", "RECLASSEMENT", "TITULARISATION"] }
     ]
+  },
+  "get_pending_registrations": [
+    { "user_id": 12, "email": "tiana@exemple.test", "role": "SPERS_AGENT", "statut_compte": "EN_ATTENTE", "employe_id": 108, "matricule": "FIC-0108", "nom": "RAKOTONIRINA", "prenom": "Tiana", "poste": "Agent de saisie", "service": "Service du Personnel", "code_service": "SPERS", "direction": "Direction des Ressources Humaines" }
+  ],
+  "get_agent_leaves": {
+    "employeId": 102, "date": "2026-12-23", "annee": 2026, "joursParMois": 2.5, "acquis": 30, "pris": 12, "reserves": 3, "solde": 15, "enCongeJusquau": null,
+    "conges": [
+      { "id": 41, "date_debut": "2026-08-03", "date_fin": "2026-08-14", "jours": 12, "reference_document": "DOC-2026-00031" }
+    ],
+    "historique": [
+      { "id": 41, "date_debut": "2026-08-03", "date_fin": "2026-08-14", "jours": 12, "reference_document": "DOC-2026-00031" },
+      { "id": 22, "date_debut": "2025-12-22", "date_fin": "2025-12-31", "jours": 10, "reference_document": "DOC-2025-00044" }
+    ]
+  },
+  "list_scheduled_decisions": {
+    "value": [
+      { "id": 7, "type_code": "AVANCEMENT", "operation": "Avancement d'échelon", "employe_id": 101, "matricule": "FIC-0101", "agent": "Jean RAKOTO", "date_effet": "2027-02-01", "reference_acte": "Arrêté n° 12/2026", "statut": "PROGRAMMEE", "cree_le": "2026-12-20T10:00:00" },
+      { "id": 9, "type_code": "RETRAITE", "operation": "Départ à la retraite", "employe_id": 103, "matricule": "FIC-0103", "agent": "Hery RANDRIA", "date_effet": "2027-03-01", "reference_acte": "Décision n° 3/2026", "statut": "PROGRAMMEE", "cree_le": "2026-12-21T09:00:00" }
+    ],
+    "Count": 2
   }
 }

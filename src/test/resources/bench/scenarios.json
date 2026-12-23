@@ -212,5 +212,17 @@
   {
     "id": "S41", "titre": "Reclassement gelé par une demande d’avancement en cours",
     "tours": [{ "message": "peut-on lancer le reclassement de Jean RAKOTO maintenant ?", "outil": "get_career_operations" }]
+  },
+  {
+    "id": "S42", "titre": "Le chef demande les inscriptions à valider",
+    "tours": [{ "message": "y a-t-il des inscriptions en attente ?", "outil": "get_pending_registrations" }]
+  },
+  {
+    "id": "S43", "titre": "Solde et congés d’un agent précis",
+    "tours": [{ "message": "combien de jours de congé reste-t-il à Mialy RASOA, et quand a-t-elle pris ses derniers congés ?", "outil": "get_agent_leaves" }]
+  },
+  {
+    "id": "S44", "titre": "Décisions programmées d’une période",
+    "tours": [{ "message": "quelles décisions vont s’appliquer d’ici fin mars 2027 ?", "outil": "list_scheduled_decisions", "attendus": ["au=2027-03-31"] }]
   }
 ]

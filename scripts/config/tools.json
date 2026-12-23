@@ -211,7 +211,7 @@
   {
     "name": "open_page",
     "description": "Ouvre une page principale de SYGPERS, au besoin filtrée, ou la propose par un bouton.",
-    "whenToUse": "Quand l’utilisateur veut aller sur la liste des agents, la page des documents, celle des archives, la page de ses activités ou la Gestion des postes (postes libres, postes qui se libèrent, choix d’un agent pour un poste). Aucune autre page n’est accessible par l’assistant : pour une autre page, n’appelle pas cet outil (pas même avec une page voisine). Pour une liste filtrée, reprends tous les filtres de la demande, ou ceux de la consultation dont tu montres les résultats : documents et archives : statut, type, employe, du, au (les filtres de list_documents) ; agents : dossier, recherche ou presence. Pour les anciens agents (partis, retraités, démissionnaires…), ajoute presence=partis. Pour un poste précis de la Gestion des postes (choisir qui l’occupera), ajoute poste : son poste_id (get_succession_plan) ou son id (get_organization_info). Pour montrer dans la page agents les agents d’une recherche (« montre-les dans la liste », « ouvre la page agents avec ces agents »), ajoute recherche : le criteriaJson de la recherche demandée, tel que search_agents le reçoit ; si cette recherche n’a pas encore été faite dans la conversation, fais-la d’abord avec search_agents. Avec ouvrir=true la page s’ouvre : dis-le simplement (« J’ouvre… ») ; sans, ne dis pas qu’elle est ouverte.",
+    "whenToUse": "Quand l’utilisateur veut aller sur la liste des agents, la page des documents, celle des archives, les pièces manquantes, la page de ses activités ou la Gestion des postes (postes libres, postes qui se libèrent, choix d’un agent pour un poste). Aucune autre page n’est accessible par l’assistant : pour une autre page, n’appelle pas cet outil (pas même avec une page voisine). Pour une liste filtrée, reprends tous les filtres de la demande, ou ceux de la consultation dont tu montres les résultats : documents et archives : statut, type, employe, du, au (les filtres de list_documents) ; agents : dossier, recherche ou presence. Pour les anciens agents (partis, retraités, démissionnaires…), ajoute presence=partis. Pour un poste précis de la Gestion des postes (choisir qui l’occupera), ajoute poste : son poste_id (get_succession_plan) ou son id (get_organization_info). Pour montrer dans la page agents les agents d’une recherche (« montre-les dans la liste », « ouvre la page agents avec ces agents »), ajoute recherche : le criteriaJson de la recherche demandée, tel que search_agents le reçoit ; si cette recherche n’a pas encore été faite dans la conversation, fais-la d’abord avec search_agents. Avec ouvrir=true la page s’ouvre : dis-le simplement (« J’ouvre… ») ; sans, ne dis pas qu’elle est ouverte.",
     "method": "GET",
     "url": "/{page}",
     "enabled": true,
@@ -221,7 +221,7 @@
       {
         "name": "page",
         "type": "string",
-        "description": "Une seule de ces valeurs : agents, documents, archives, activites, postes. archives : les documents rangés aux archives (demandes terminées, qui gardent leur statut). Pour le chef, activites ouvre les activités de tous les utilisateurs ; pour un agent, ses propres activités.",
+        "description": "Une seule de ces valeurs : agents, documents, archives, pieces-manquantes, activites, postes. pieces-manquantes : les dossiers où des pièces justificatives manquent. archives : les documents rangés aux archives (demandes terminées, qui gardent leur statut). Pour le chef, activites ouvre les activités de tous les utilisateurs ; pour un agent, ses propres activités.",
         "required": true,
         "location": "path"
       },
@@ -974,6 +974,84 @@
         "name": "agent",
         "type": "string",
         "description": "Nom complet ou matricule de l’agent, si agentId n’est pas connu.",
+        "required": false,
+        "location": "query"
+      }
+    ]
+  },
+  {
+    "name": "get_pending_registrations",
+    "description": "Liste les demandes d’inscription en attente, c’est-à-dire les comptes créés par des agents et pas encore approuvés : user_id, email, role demandé, statut_compte (EN_ATTENTE), l’agent qui porte le compte (employe_id, matricule, nom, prenom) et son affectation (poste, service, code_service, direction). Liste vide : aucune inscription n’attend. Réservé au chef du Service du Personnel : pour un autre compte, l’API refuse (403) ; dis alors simplement que cette information est réservée au chef, sans réessayer.",
+    "whenToUse": "Quand le chef demande s’il y a des inscriptions ou des comptes à valider, qui attend son approbation, ou combien. Présente chaque demande par le nom de l’agent, son matricule et son service, sans identifiant interne. L’approbation ou le refus se font dans la page Inscriptions, jamais par l’assistant : le résultat s’accompagne de cette page.",
+    "method": "GET",
+    "url": "{RH_API_URL}/api/utilisateurs/en-attente",
+    "enabled": true,
+    "sensitive": true,
+    "actionLevel": "READ",
+    "parameters": [],
+    "view": "/administration/demandes-inscription"
+  },
+  {
+    "name": "get_agent_leaves",
+    "description": "Les congés d’un agent : annee, joursParMois (droit acquis chaque mois), acquis, pris, reserves (congés accordés qui n’ont pas commencé) et solde de l’année, en jours ; enCongeJusquau (fin du congé en cours, null s’il n’est pas en congé) ; conges : les congés de l’année ; historique : tous ses congés commencés, des plus récents aux plus anciens. Chaque congé : date_debut, date_fin, jours, reference_document (la demande qui l’a accordé).",
+    "whenToUse": "Quand l’utilisateur demande le solde de congé d’un agent précis, ses congés pris ou à venir, s’il est en congé, ou l’historique de ses congés. Pour comparer ou lister plusieurs agents (« qui est en congé ? », « qui a le plus gros solde ? »), utilise plutôt search_agents avec en_conge_jusquau ou solde_conge. Pour poser un congé, passe par les outils de demande. L’agent se désigne par agentId ou par son nom complet ou son matricule (agent). Un nom qui correspond à plusieurs agents renvoie l’erreur AGENT_AMBIGU avec la liste des candidats ; un nom sans correspondance est refusé avec un message.",
+    "method": "GET",
+    "url": "{RH_API_URL}/api/carrieres/conges",
+    "enabled": true,
+    "sensitive": true,
+    "actionLevel": "READ",
+    "parameters": [
+      {
+        "name": "agentId",
+        "type": "integer",
+        "description": "Identifiant de l’agent (champ id de search_agents), si connu.",
+        "required": false,
+        "location": "query"
+      },
+      {
+        "name": "agent",
+        "type": "string",
+        "description": "Nom complet ou matricule de l’agent, si agentId n’est pas connu.",
+        "required": false,
+        "location": "query"
+      }
+    ]
+  },
+  {
+    "name": "list_scheduled_decisions",
+    "description": "Liste les décisions de carrière déjà signées et programmées, qui s’appliqueront seules à leur date d’effet : id, operation (Avancement d’échelon, Titularisation, Reclassement, Mutation, Départ à la retraite, Départ), type_code, date_effet, reference_acte, l’agent (employe_id, matricule, agent : son nom), cree_le. Les plus proches d’abord. Seules les décisions encore programmées figurent : appliquées ou annulées, elles n’y sont plus.",
+    "whenToUse": "Quand l’utilisateur demande quelles décisions sont programmées ou vont s’appliquer (« ce mois-ci », « d’ici la fin de l’année », « pour tel agent »), ou quels départs à la retraite sont prévus. Filtre par période (du, au : AAAA-MM-JJ, bornes incluses, sur la date d’effet) et au besoin par agent (agentId, ou agent : nom complet ou matricule). Présente chaque décision par son opération, son agent et sa date d’effet, sans identifiant interne. Annuler une décision se fait dans l’analyse de carrière de l’agent, jamais par l’assistant. Un nom qui correspond à plusieurs agents renvoie l’erreur AGENT_AMBIGU avec la liste des candidats.",
+    "method": "GET",
+    "url": "{RH_API_URL}/api/decisions-programmees",
+    "enabled": true,
+    "sensitive": true,
+    "actionLevel": "READ",
+    "parameters": [
+      {
+        "name": "agentId",
+        "type": "integer",
+        "description": "Facultatif : identifiant de l’agent (champ id de search_agents).",
+        "required": false,
+        "location": "query"
+      },
+      {
+        "name": "agent",
+        "type": "string",
+        "description": "Facultatif, à la place de agentId : nom complet ou matricule de l’agent.",
+        "required": false,
+        "location": "query"
+      },
+      {
+        "name": "du",
+        "type": "string",
+        "description": "Facultatif : date d’effet à partir de ce jour, AAAA-MM-JJ.",
+        "required": false,
+        "location": "query"
+      },
+      {
+        "name": "au",
+        "type": "string",
+        "description": "Facultatif : date d’effet jusqu’à ce jour inclus, AAAA-MM-JJ.",
         "required": false,
         "location": "query"
       }
