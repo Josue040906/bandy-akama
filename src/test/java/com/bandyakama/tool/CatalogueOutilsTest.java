@@ -23,6 +23,22 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class CatalogueOutilsTest {
 
     @Test
+    void lesOutilsReservesAuChefNeSeProposentQuAuChefEtLeRoleEstLuAvecLePrenom() throws Exception {
+        JsonNode catalogue = new ObjectMapper().readTree(new File("scripts/config/tools.json"));
+        List<String> reservesAuChef = new ArrayList<>();
+        List<String> contexte = new ArrayList<>();
+        for (JsonNode outil : catalogue) {
+            if (outil.path("roles").toString().contains("SPERS_CHEF")) {
+                reservesAuChef.add(outil.path("name").asText());
+            }
+            outil.path("userContextFields").forEach(champ -> contexte.add(champ.asText()));
+        }
+        assertTrue(reservesAuChef.containsAll(List.of("get_users_activity", "get_user_activities",
+                "get_pending_registrations")), reservesAuChef.toString());
+        assertTrue(contexte.contains(ToolDefinition.ROLE_CONTEXT_FIELD), contexte.toString());
+    }
+
+    @Test
     void chaqueOutilDuCatalogueRespecteLesReglesDEnregistrement() throws Exception {
         ObjectMapper mapper = new ObjectMapper().configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
         JsonNode catalogue = mapper.readTree(new File("scripts/config/tools.json"));

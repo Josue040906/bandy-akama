@@ -118,7 +118,8 @@ public class GeminiAssistant {
             String conversationContext,
             UUID requestId,
             Consumer<String> tokenConsumer,
-            UserAttachment attachment
+            UserAttachment attachment,
+            String userRole
     ) {
         long startedAt = System.nanoTime();
         TurnMetrics metrics = new TurnMetrics();
@@ -131,7 +132,8 @@ public class GeminiAssistant {
                     requestId,
                     metrics,
                     tokenConsumer,
-                    attachment
+                    attachment,
+                    userRole
             );
             succeeded = true;
             return response;
@@ -164,7 +166,8 @@ public class GeminiAssistant {
             UUID requestId,
             TurnMetrics metrics,
             Consumer<String> tokenConsumer,
-            UserAttachment attachment
+            UserAttachment attachment,
+            String userRole
     ) {
         long preparationStartedAt = System.nanoTime();
         long configurationLoadStartedAt = System.nanoTime();
@@ -193,8 +196,9 @@ public class GeminiAssistant {
         String systemInstruction = AssistantPromptBuilder.buildSystemInstruction(
                 profile
         );
-        // Le catalogue décide seul : tout outil activé est proposé à Gemini.
-        List<ToolDefinition> registeredTools = configuration.enabledTools();
+        // Le catalogue décide seul : tout outil activé et permis au rôle de
+        // l'utilisateur est proposé à Gemini ; les autres ne s'exécutent pas.
+        List<ToolDefinition> registeredTools = toolsForRole(configuration.enabledTools(), userRole);
         Map<String, ToolDefinition> enabledTools = new HashMap<>();
         registeredTools.forEach(tool -> enabledTools.put(
                 tool.getName(),
@@ -753,6 +757,11 @@ public class GeminiAssistant {
     /** Conservé pour les appels existants : la règle vit dans AssistantTools. */
     public static Map<String, Object> apiRefusal(int status, String body, ObjectMapper objectMapper) {
         return AssistantTools.apiRefusal(status, body, objectMapper);
+    }
+
+    /** Les outils proposés à ce rôle (tous si le rôle est inconnu). */
+    static List<ToolDefinition> toolsForRole(List<ToolDefinition> tools, String role) {
+        return tools.stream().filter(tool -> tool.allowsRole(role)).toList();
     }
 
     static Tool toGeminiTool(List<ToolDefinition> definitions) {

@@ -41,6 +41,17 @@ public class ToolDefinition {
      */
     private List<String> userContextFields = List.of();
 
+    /** Le champ du contexte utilisateur qui porte son rôle (voir roles). */
+    public static final String ROLE_CONTEXT_FIELD = "role";
+
+    /**
+     * Les rôles à qui l'outil est proposé (par exemple SPERS_CHEF) ; vide pour
+     * tous. Le rôle est le champ « role » du contexte de l'utilisateur. Sans rôle
+     * connu, tous les outils restent proposés : l'API RH juge seule des droits,
+     * ce filtre n'évite que de proposer ce qu'elle refuserait.
+     */
+    private List<String> roles = List.of();
+
     /**
      * Tâche confirmée seulement : paramètre d'adresse (« apercu=true ») qui
      * demande à l'API de vérifier la tâche sans l'exécuter. Bandy l'appelle
@@ -134,6 +145,19 @@ public class ToolDefinition {
                 || (actionLevel == ToolActionLevel.READ && view != null);
     }
 
+    public List<String> getRoles() { return roles; }
+    public void setRoles(List<String> roles) {
+        this.roles = roles == null ? List.of() : roles.stream()
+                .map(role -> role == null ? null : role.trim().toUpperCase(java.util.Locale.ROOT))
+                .toList();
+    }
+
+    /** Vrai si l'outil se propose à ce rôle : sans restriction, ou rôle inconnu, ou rôle permis. */
+    public boolean allowsRole(String role) {
+        return roles.isEmpty() || role == null || role.isBlank()
+                || roles.contains(role.trim().toUpperCase(java.util.Locale.ROOT));
+    }
+
     public List<String> getUserContextFields() { return userContextFields; }
     public void setUserContextFields(List<String> userContextFields) {
         this.userContextFields = userContextFields == null ? List.of() : List.copyOf(userContextFields);
@@ -182,6 +206,9 @@ public class ToolDefinition {
                         "userContextFields : au plus 5 noms de champs simples."
                 );
             }
+        }
+        if (roles.size() > 10 || roles.stream().anyMatch(role -> role == null || !role.matches("[A-Z][A-Z0-9_]{0,39}"))) {
+            throw new IllegalArgumentException("roles : au plus 10 codes de rôle (par exemple SPERS_CHEF).");
         }
         if (previewQuery != null && (actionLevel != ToolActionLevel.CONFIRM
                 || !previewQuery.matches("[A-Za-z][A-Za-z0-9_]{0,40}=[A-Za-z0-9_]{1,40}"))) {

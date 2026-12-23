@@ -448,6 +448,20 @@ public class ConversationRepository {
         return Boolean.TRUE.equals(loaded);
     }
 
+    /** Une valeur simple du contexte gardé de l'utilisateur (par exemple son rôle), vide sinon. */
+    public java.util.Optional<String> userContextValue(UUID conversationId, String field) {
+        String stored = jdbcTemplate.query("""
+                SELECT user_context FROM bandy_conversation_memory WHERE conversation_id = ?
+                """, resultSet -> resultSet.next() ? resultSet.getString(1) : null, conversationId);
+        if (stored == null || stored.isBlank()) {
+            return java.util.Optional.empty();
+        }
+        JsonNode value = readStoredJson(stored).get(field);
+        return value != null && value.isValueNode() && !value.isNull() && !value.asText().isBlank()
+                ? java.util.Optional.of(value.asText())
+                : java.util.Optional.empty();
+    }
+
     /** Un objet vide marque une lecture faite sans résultat : pas de nouvel essai. */
     public void saveUserContext(UUID conversationId, JsonNode userContext) {
         jdbcTemplate.update("""

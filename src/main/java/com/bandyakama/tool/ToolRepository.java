@@ -29,6 +29,8 @@ public class ToolRepository {
                 tool.setActionLevel(ToolActionLevel.valueOf(resultSet.getString("action_level")));
                 tool.setPreviewQuery(resultSet.getString("preview_query"));
                 tool.setView(resultSet.getString("view_route"));
+                String roles = resultSet.getString("roles");
+                tool.setRoles(roles == null || roles.isBlank() ? List.of() : List.of(roles.split(",")));
                 String contextFields = resultSet.getString("user_context_fields");
                 tool.setUserContextFields(contextFields == null || contextFields.isBlank()
                         ? List.of()
@@ -56,7 +58,7 @@ public class ToolRepository {
 
     public List<ToolDefinition> findAll() {
         List<ToolDefinition> tools = jdbcTemplate.query(
-                "SELECT name, description, when_to_use, http_method, endpoint_url, enabled, sensitive, action_level, user_context_fields, preview_query, view_route "
+                "SELECT name, description, when_to_use, http_method, endpoint_url, enabled, sensitive, action_level, user_context_fields, roles, preview_query, view_route "
                         + "FROM bandy_tool ORDER BY name",
                 TOOL_ROW_MAPPER
         );
@@ -65,7 +67,7 @@ public class ToolRepository {
 
     public List<ToolDefinition> findEnabled() {
         List<ToolDefinition> tools = jdbcTemplate.query(
-                "SELECT name, description, when_to_use, http_method, endpoint_url, enabled, sensitive, action_level, user_context_fields, preview_query, view_route "
+                "SELECT name, description, when_to_use, http_method, endpoint_url, enabled, sensitive, action_level, user_context_fields, roles, preview_query, view_route "
                         + "FROM bandy_tool WHERE enabled = TRUE ORDER BY name",
                 TOOL_ROW_MAPPER
         );
@@ -74,7 +76,7 @@ public class ToolRepository {
 
     public Optional<ToolDefinition> findByName(String name) {
         List<ToolDefinition> tools = jdbcTemplate.query(
-                "SELECT name, description, when_to_use, http_method, endpoint_url, enabled, sensitive, action_level, user_context_fields, preview_query, view_route "
+                "SELECT name, description, when_to_use, http_method, endpoint_url, enabled, sensitive, action_level, user_context_fields, roles, preview_query, view_route "
                         + "FROM bandy_tool WHERE name = ? AND enabled = TRUE",
                 TOOL_ROW_MAPPER,
                 name
@@ -90,8 +92,8 @@ public class ToolRepository {
                 jdbcTemplate.update("""
                         INSERT INTO bandy_tool (
                             name, description, when_to_use, http_method, endpoint_url,
-                            enabled, sensitive, action_level, user_context_fields, preview_query, view_route, updated_at
-                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+                            enabled, sensitive, action_level, user_context_fields, roles, preview_query, view_route, updated_at
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
                         """,
                         tool.getName(),
                         tool.getDescription(),
@@ -102,6 +104,7 @@ public class ToolRepository {
                         tool.isSensitive(),
                         tool.getActionLevel().name(),
                         contextFields(tool),
+                        roles(tool),
                         tool.getPreviewQuery(),
                         tool.getView()
                 );
@@ -145,6 +148,7 @@ public class ToolRepository {
                     sensitive = ?,
                     action_level = ?,
                     user_context_fields = ?,
+                    roles = ?,
                     preview_query = ?,
                     view_route = ?,
                     updated_at = CURRENT_TIMESTAMP
@@ -158,6 +162,7 @@ public class ToolRepository {
                 tool.isSensitive(),
                 tool.getActionLevel().name(),
                 contextFields(tool),
+                roles(tool),
                 tool.getPreviewQuery(),
                 tool.getView(),
                 tool.getName()
@@ -168,6 +173,10 @@ public class ToolRepository {
         return tool.getUserContextFields().isEmpty()
                 ? null
                 : String.join(",", tool.getUserContextFields());
+    }
+
+    private static String roles(ToolDefinition tool) {
+        return tool.getRoles().isEmpty() ? null : String.join(",", tool.getRoles());
     }
 
     public boolean delete(String name) {

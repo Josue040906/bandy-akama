@@ -141,7 +141,7 @@ class ConversationApiTest {
                 anyString(),
                 nullable(UUID.class),
                 any(Consumer.class)
-        , nullable(com.bandyakama.chat.UserAttachment.class));
+        , nullable(com.bandyakama.chat.UserAttachment.class), nullable(String.class));
 
         UUID conversationId = createConversation("42");
         MvcResult pending = mockMvc.perform(post(
@@ -263,6 +263,26 @@ class ConversationApiTest {
     }
 
     @Test
+    void passesTheRoleOfTheConnectedUserToTheAssistant() throws Exception {
+        UUID conversationId = createConversation("42");
+        jdbcTemplate.update("UPDATE bandy_conversation_memory SET user_context = ? WHERE conversation_id = ?",
+                "{\"prenom\":\"Lova\",\"role\":\"SPERS_CHEF\"}", conversationId);
+        when(assistant.respond(anyString(), anyString(), anyString(), any(UUID.class), nullable(Consumer.class),
+                nullable(com.bandyakama.chat.UserAttachment.class), nullable(String.class)))
+                .thenReturn(new ChatResponse("Voici.", List.of()));
+
+        mockMvc.perform(post("/api/conversations/{id}/messages", conversationId)
+                        .header("Authorization", bearerToken("42"))
+                        .header("Idempotency-Key", UUID.randomUUID().toString())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"message\":\"Qui est le plus actif ?\"}"))
+                .andExpect(status().isOk());
+
+        verify(assistant).respond(anyString(), anyString(), anyString(), any(UUID.class), nullable(Consumer.class),
+                nullable(com.bandyakama.chat.UserAttachment.class), org.mockito.ArgumentMatchers.eq("SPERS_CHEF"));
+    }
+
+    @Test
     void sendsGreetingsToTheAssistantModel() throws Exception {
         UUID conversationId = createConversation("42");
         when(assistant.respond(
@@ -271,7 +291,7 @@ class ConversationApiTest {
                 anyString(),
                 any(UUID.class),
                 nullable(Consumer.class)
-        , nullable(com.bandyakama.chat.UserAttachment.class))).thenReturn(new ChatResponse("Bonjour, que puis-je faire pour vous ?", List.of()));
+        , nullable(com.bandyakama.chat.UserAttachment.class), nullable(String.class))).thenReturn(new ChatResponse("Bonjour, que puis-je faire pour vous ?", List.of()));
 
         mockMvc.perform(post("/api/conversations/{id}/messages", conversationId)
                         .header("Authorization", bearerToken("42"))
@@ -289,7 +309,7 @@ class ConversationApiTest {
                 anyString(),
                 any(UUID.class),
                 nullable(Consumer.class)
-        , nullable(com.bandyakama.chat.UserAttachment.class));
+        , nullable(com.bandyakama.chat.UserAttachment.class), nullable(String.class));
         Integer persistedMessages = jdbcTemplate.queryForObject("""
                 SELECT COUNT(*) FROM bandy_conversation_message
                 WHERE conversation_id = ?
@@ -308,7 +328,7 @@ class ConversationApiTest {
                 anyString(),
                 any(UUID.class),
                 nullable(Consumer.class)
-        , nullable(com.bandyakama.chat.UserAttachment.class))).thenReturn(new ChatResponse("D’accord.", List.of()));
+        , nullable(com.bandyakama.chat.UserAttachment.class), nullable(String.class))).thenReturn(new ChatResponse("D’accord.", List.of()));
         UUID titree = createConversation("42");
         UUID nommee = createConversation("42");
         jdbcTemplate.update("UPDATE bandy_conversation SET label = 'Mon suivi' WHERE id = ?", nommee);
@@ -342,7 +362,7 @@ class ConversationApiTest {
                 anyString(),
                 any(UUID.class),
                 nullable(Consumer.class)
-        , nullable(com.bandyakama.chat.UserAttachment.class))).thenReturn(new ChatResponse(
+        , nullable(com.bandyakama.chat.UserAttachment.class), nullable(String.class))).thenReturn(new ChatResponse(
                 "Quatre agents correspondent.",
                 List.of(new ChatResponse.ToolResult(
                         "searchEmployees",
@@ -382,7 +402,7 @@ class ConversationApiTest {
                 anyString(),
                 any(UUID.class),
                 nullable(Consumer.class)
-        , nullable(com.bandyakama.chat.UserAttachment.class));
+        , nullable(com.bandyakama.chat.UserAttachment.class), nullable(String.class));
     }
 
     @Test
@@ -395,7 +415,7 @@ class ConversationApiTest {
                 anyString(),
                 any(UUID.class),
                 nullable(Consumer.class)
-        , nullable(com.bandyakama.chat.UserAttachment.class))).thenReturn(
+        , nullable(com.bandyakama.chat.UserAttachment.class), nullable(String.class))).thenReturn(
                 new ChatResponse(
                         "Je n’ai pas trouvé cet agent.",
                         List.of(new ChatResponse.ToolResult(
@@ -461,7 +481,7 @@ class ConversationApiTest {
                 contexts.capture(),
                 any(UUID.class),
                 nullable(Consumer.class)
-        , nullable(com.bandyakama.chat.UserAttachment.class));
+        , nullable(com.bandyakama.chat.UserAttachment.class), nullable(String.class));
 
         String academicContext = contexts.getAllValues().get(2);
         assertTrue(academicContext.contains("Licence en Gestion RH"));
@@ -536,7 +556,7 @@ class ConversationApiTest {
                 anyString(),
                 any(UUID.class),
                 nullable(Consumer.class)
-        , nullable(com.bandyakama.chat.UserAttachment.class))).thenReturn(
+        , nullable(com.bandyakama.chat.UserAttachment.class), nullable(String.class))).thenReturn(
                 new ChatResponse(
                         "Quatre agentes trouvées.",
                         List.of(new ChatResponse.ToolResult(
@@ -588,7 +608,7 @@ class ConversationApiTest {
                 context.capture(),
                 any(UUID.class),
                 nullable(Consumer.class)
-        , nullable(com.bandyakama.chat.UserAttachment.class));
+        , nullable(com.bandyakama.chat.UserAttachment.class), nullable(String.class));
         String followUpContext = context.getAllValues().get(1);
         assertTrue(followUpContext.contains("Direction générale"));
         assertTrue(followUpContext.contains("\"age\""), followUpContext);
@@ -611,7 +631,7 @@ class ConversationApiTest {
                 anyString(),
                 any(UUID.class),
                 nullable(Consumer.class)
-        , nullable(com.bandyakama.chat.UserAttachment.class))).thenReturn(
+        , nullable(com.bandyakama.chat.UserAttachment.class), nullable(String.class))).thenReturn(
                 new ChatResponse(
                         "J’ai trouvé l’agent.",
                         List.of(new ChatResponse.ToolResult(
@@ -647,7 +667,7 @@ class ConversationApiTest {
                 contexts.capture(),
                 any(UUID.class),
                 nullable(Consumer.class)
-        , nullable(com.bandyakama.chat.UserAttachment.class));
+        , nullable(com.bandyakama.chat.UserAttachment.class), nullable(String.class));
         // Le code n'efface plus l'état sur un mot-clé : Gemini le reçoit et juge.
         assertTrue(activeStateBlock(contexts.getAllValues().get(1))
                 .contains("\"toolName\":\"searchEmployees\""));
@@ -662,7 +682,7 @@ class ConversationApiTest {
                 anyString(),
                 any(UUID.class),
                 nullable(Consumer.class)
-        , nullable(com.bandyakama.chat.UserAttachment.class))).thenReturn(
+        , nullable(com.bandyakama.chat.UserAttachment.class), nullable(String.class))).thenReturn(
                 new ChatResponse(
                         "Femmes du Service du Personnel.",
                         List.of(new ChatResponse.ToolResult(
@@ -705,7 +725,7 @@ class ConversationApiTest {
                 context.capture(),
                 any(UUID.class),
                 nullable(Consumer.class)
-        , nullable(com.bandyakama.chat.UserAttachment.class));
+        , nullable(com.bandyakama.chat.UserAttachment.class), nullable(String.class));
         String finalContext = context.getAllValues().get(2);
         String stateBlock = finalContext.substring(
                 finalContext.indexOf(") :\n") + 4,
@@ -728,7 +748,7 @@ class ConversationApiTest {
                 anyString(),
                 any(UUID.class),
                 nullable(Consumer.class)
-        , nullable(com.bandyakama.chat.UserAttachment.class))).thenReturn(
+        , nullable(com.bandyakama.chat.UserAttachment.class), nullable(String.class))).thenReturn(
                 new ChatResponse(
                         "Recherche dans la Direction générale.",
                         List.of(new ChatResponse.ToolResult(
@@ -777,7 +797,7 @@ class ConversationApiTest {
                 contexts.capture(),
                 any(UUID.class),
                 nullable(Consumer.class)
-        , nullable(com.bandyakama.chat.UserAttachment.class));
+        , nullable(com.bandyakama.chat.UserAttachment.class), nullable(String.class));
         // Gemini reçoit les filtres précédents ; ses nouveaux arguments les remplacent.
         assertTrue(activeStateBlock(contexts.getAllValues().get(1)).contains("Direction Générale"));
         JsonNode storedState = readMemoryJson(conversationId, "active_state");
@@ -796,7 +816,7 @@ class ConversationApiTest {
                 anyString(),
                 any(UUID.class),
                 nullable(Consumer.class)
-        , nullable(com.bandyakama.chat.UserAttachment.class))).thenReturn(
+        , nullable(com.bandyakama.chat.UserAttachment.class), nullable(String.class))).thenReturn(
                 new ChatResponse(
                         "Agent trouvé.",
                         List.of(new ChatResponse.ToolResult(
@@ -825,7 +845,7 @@ class ConversationApiTest {
                 context.capture(),
                 any(UUID.class),
                 nullable(Consumer.class)
-        , nullable(com.bandyakama.chat.UserAttachment.class));
+        , nullable(com.bandyakama.chat.UserAttachment.class), nullable(String.class));
         String rebuiltContext = context.getAllValues().get(1);
         assertTrue(rebuiltContext.contains("Personnel"));
         assertTrue(rebuiltContext.contains("R-9"));
@@ -840,7 +860,7 @@ class ConversationApiTest {
                 anyString(),
                 any(UUID.class),
                 nullable(Consumer.class)
-        , nullable(com.bandyakama.chat.UserAttachment.class))).thenReturn(
+        , nullable(com.bandyakama.chat.UserAttachment.class), nullable(String.class))).thenReturn(
                 new ChatResponse(
                         "Un ancien agent a été trouvé.",
                         List.of(new ChatResponse.ToolResult(
@@ -879,7 +899,7 @@ class ConversationApiTest {
                 context.capture(),
                 any(UUID.class),
                 nullable(Consumer.class)
-        , nullable(com.bandyakama.chat.UserAttachment.class));
+        , nullable(com.bandyakama.chat.UserAttachment.class), nullable(String.class));
         String rebuiltContext = context.getAllValues().get(6);
 
         assertTrue(rebuiltContext.contains("Résumé extractif"), rebuiltContext);
@@ -900,7 +920,7 @@ class ConversationApiTest {
                 anyString(),
                 any(UUID.class),
                 nullable(Consumer.class)
-        , nullable(com.bandyakama.chat.UserAttachment.class))).thenThrow(new IllegalStateException("provider unavailable"))
+        , nullable(com.bandyakama.chat.UserAttachment.class), nullable(String.class))).thenThrow(new IllegalStateException("provider unavailable"))
                 .thenReturn(new ChatResponse("Réponse disponible.", List.of()));
 
         mockMvc.perform(post("/api/conversations/{id}/messages", conversationId)
@@ -938,7 +958,7 @@ class ConversationApiTest {
                 anyString(),
                 any(UUID.class),
                 nullable(Consumer.class)
-        , nullable(com.bandyakama.chat.UserAttachment.class))).thenThrow(new ResponseStatusException(
+        , nullable(com.bandyakama.chat.UserAttachment.class), nullable(String.class))).thenThrow(new ResponseStatusException(
                 org.springframework.http.HttpStatus.BAD_GATEWAY,
                 "Backend indisponible."
         ));
@@ -970,7 +990,7 @@ class ConversationApiTest {
                 anyString(),
                 any(UUID.class),
                 nullable(Consumer.class)
-        , nullable(com.bandyakama.chat.UserAttachment.class))).thenAnswer(invocation -> {
+        , nullable(com.bandyakama.chat.UserAttachment.class), nullable(String.class))).thenAnswer(invocation -> {
             assistantStarted.countDown();
             if (!releaseAssistant.await(5, TimeUnit.SECONDS)) {
                 throw new IllegalStateException("Timed out waiting for the test.");
@@ -1023,7 +1043,7 @@ class ConversationApiTest {
                 anyString(),
                 any(UUID.class),
                 nullable(Consumer.class)
-        , nullable(com.bandyakama.chat.UserAttachment.class))).thenAnswer(invocation -> {
+        , nullable(com.bandyakama.chat.UserAttachment.class), nullable(String.class))).thenAnswer(invocation -> {
             bothRequestsStarted.countDown();
             if (!releaseAssistant.await(5, TimeUnit.SECONDS)) {
                 throw new IllegalStateException("Timed out waiting for the test.");
@@ -1089,7 +1109,7 @@ class ConversationApiTest {
                 anyString(),
                 any(UUID.class),
                 nullable(Consumer.class)
-        , nullable(com.bandyakama.chat.UserAttachment.class))).thenAnswer(invocation -> new ChatResponse(
+        , nullable(com.bandyakama.chat.UserAttachment.class), nullable(String.class))).thenAnswer(invocation -> new ChatResponse(
                 "Réponse " + invocation.getArgument(0),
                 List.of()
         ));
@@ -1110,7 +1130,7 @@ class ConversationApiTest {
                 context.capture(),
                 any(UUID.class),
                 nullable(Consumer.class)
-        , nullable(com.bandyakama.chat.UserAttachment.class));
+        , nullable(com.bandyakama.chat.UserAttachment.class), nullable(String.class));
         String finalContext = context.getAllValues().get(10);
         assertTrue(finalContext
                 .contains("Résumé extractif des échanges plus anciens"));
@@ -1157,7 +1177,7 @@ class ConversationApiTest {
                 anyString(),
                 any(UUID.class),
                 nullable(Consumer.class)
-        , nullable(com.bandyakama.chat.UserAttachment.class))).thenReturn(new ChatResponse(
+        , nullable(com.bandyakama.chat.UserAttachment.class), nullable(String.class))).thenReturn(new ChatResponse(
                 "J’ai trouvé un agent.",
                 List.of(new ChatResponse.ToolResult(
                         "searchEmployees",
@@ -1247,7 +1267,7 @@ class ConversationApiTest {
                 anyString(),
                 any(UUID.class),
                 nullable(Consumer.class)
-        , nullable(com.bandyakama.chat.UserAttachment.class))).thenReturn(new ChatResponse(
+        , nullable(com.bandyakama.chat.UserAttachment.class), nullable(String.class))).thenReturn(new ChatResponse(
                 "Votre profil est chargé.",
                 List.of(new ChatResponse.ToolResult(
                         "getMyProfile",
@@ -1304,7 +1324,7 @@ class ConversationApiTest {
         UUID conversationId = createConversation("42");
         when(assistant.respond(
                 anyString(), anyString(), anyString(), any(UUID.class), nullable(Consumer.class)
-        , nullable(com.bandyakama.chat.UserAttachment.class))).thenReturn(new ChatResponse(
+        , nullable(com.bandyakama.chat.UserAttachment.class), nullable(String.class))).thenReturn(new ChatResponse(
                 "Je propose le formulaire prérempli.",
                 List.of(),
                 null,
@@ -1335,7 +1355,7 @@ class ConversationApiTest {
                 anyString(),
                 any(UUID.class),
                 nullable(Consumer.class)
-        , nullable(com.bandyakama.chat.UserAttachment.class))).thenReturn(
+        , nullable(com.bandyakama.chat.UserAttachment.class), nullable(String.class))).thenReturn(
                 new ChatResponse(
                         "Les services de la DSI sont dirigés par Tiana et Hanta.",
                         List.of(new ChatResponse.ToolResult(
@@ -1359,7 +1379,7 @@ class ConversationApiTest {
         var contexts = org.mockito.ArgumentCaptor.forClass(String.class);
         verify(assistant, times(2)).respond(
                 anyString(), anyString(), contexts.capture(), any(UUID.class), nullable(Consumer.class)
-        , nullable(com.bandyakama.chat.UserAttachment.class));
+        , nullable(com.bandyakama.chat.UserAttachment.class), nullable(String.class));
         String context = ConversationPromptContext.parse(
                 contexts.getAllValues().get(1), objectMapper
         ).context();
@@ -1375,14 +1395,14 @@ class ConversationApiTest {
         );
         when(assistant.respond(
                 anyString(), anyString(), anyString(), any(UUID.class), nullable(Consumer.class)
-        , nullable(com.bandyakama.chat.UserAttachment.class))).thenReturn(new ChatResponse("Bonjour Tiana !", List.of()));
+        , nullable(com.bandyakama.chat.UserAttachment.class), nullable(String.class))).thenReturn(new ChatResponse("Bonjour Tiana !", List.of()));
 
         send(conversationId, "42", "bonjour");
 
         var contexts = org.mockito.ArgumentCaptor.forClass(String.class);
         verify(assistant).respond(
                 anyString(), anyString(), contexts.capture(), any(UUID.class), nullable(Consumer.class)
-        , nullable(com.bandyakama.chat.UserAttachment.class));
+        , nullable(com.bandyakama.chat.UserAttachment.class), nullable(String.class));
         String context = ConversationPromptContext.parse(
                 contexts.getValue(), objectMapper
         ).context();
@@ -1400,7 +1420,7 @@ class ConversationApiTest {
                 anyString(),
                 any(UUID.class),
                 nullable(Consumer.class)
-        , nullable(com.bandyakama.chat.UserAttachment.class))).thenReturn(new ChatResponse(
+        , nullable(com.bandyakama.chat.UserAttachment.class), nullable(String.class))).thenReturn(new ChatResponse(
                 "Je vous propose d’ouvrir sa fiche.",
                 List.of(),
                 null,
@@ -1432,7 +1452,7 @@ class ConversationApiTest {
                 anyString(),
                 any(UUID.class),
                 nullable(Consumer.class)
-        , nullable(com.bandyakama.chat.UserAttachment.class));
+        , nullable(com.bandyakama.chat.UserAttachment.class), nullable(String.class));
     }
 
     @Test
@@ -1457,7 +1477,7 @@ class ConversationApiTest {
                 anyString(),
                 any(UUID.class),
                 nullable(Consumer.class)
-        , nullable(com.bandyakama.chat.UserAttachment.class))).thenReturn(new ChatResponse(
+        , nullable(com.bandyakama.chat.UserAttachment.class), nullable(String.class))).thenReturn(new ChatResponse(
                 "Un agent correspond.",
                 List.of(new ChatResponse.ToolResult(
                         "search_agents",
@@ -1564,7 +1584,7 @@ class ConversationApiTest {
                 anyString(),
                 any(UUID.class),
                 nullable(Consumer.class)
-        , nullable(com.bandyakama.chat.UserAttachment.class))).thenReturn(new ChatResponse("Réponse conservée.", List.of()));
+        , nullable(com.bandyakama.chat.UserAttachment.class), nullable(String.class))).thenReturn(new ChatResponse("Réponse conservée.", List.of()));
         send(conversationId, "42", "Question conservée.");
 
         mockMvc.perform(delete(
@@ -1650,7 +1670,7 @@ class ConversationApiTest {
         UUID conversationId = createConversation("42");
         byte[] photo = "fausse-photo-de-diplome".getBytes(java.nio.charset.StandardCharsets.UTF_8);
         when(assistant.respond(anyString(), anyString(), anyString(), any(UUID.class),
-                nullable(Consumer.class), nullable(com.bandyakama.chat.UserAttachment.class)))
+                nullable(Consumer.class), nullable(com.bandyakama.chat.UserAttachment.class), nullable(String.class)))
                 .thenReturn(new ChatResponse("J’ai lu le diplôme.", List.of()));
 
         mockMvc.perform(post("/api/conversations/{id}/messages", conversationId)
@@ -1678,7 +1698,7 @@ class ConversationApiTest {
         var messages = org.mockito.ArgumentCaptor.forClass(String.class);
         var attachments = org.mockito.ArgumentCaptor.forClass(com.bandyakama.chat.UserAttachment.class);
         verify(assistant, times(2)).respond(messages.capture(), anyString(), anyString(), any(UUID.class),
-                nullable(Consumer.class), attachments.capture());
+                nullable(Consumer.class), attachments.capture(), nullable(String.class));
         assertEquals("Ajoute ce diplôme à Zo\n[Pièce jointe : diplome.jpg, 1 Ko]", messages.getAllValues().get(0));
         assertEquals("[Pièce jointe : cin.pdf, 1 Ko]", messages.getAllValues().get(1));
         assertEquals("image/jpeg", attachments.getAllValues().get(0).mimeType());
@@ -1701,7 +1721,7 @@ class ConversationApiTest {
                         ))))
                 .andExpect(status().isBadRequest());
         verify(assistant, times(2)).respond(anyString(), anyString(), anyString(), any(UUID.class),
-                nullable(Consumer.class), nullable(com.bandyakama.chat.UserAttachment.class));
+                nullable(Consumer.class), nullable(com.bandyakama.chat.UserAttachment.class), nullable(String.class));
     }
 
     private UUID createConversation(String subject) throws Exception {
@@ -1729,7 +1749,7 @@ class ConversationApiTest {
                 anyString(),
                 any(UUID.class),
                 nullable(Consumer.class)
-        , nullable(com.bandyakama.chat.UserAttachment.class)))
+        , nullable(com.bandyakama.chat.UserAttachment.class), nullable(String.class)))
                 .thenThrow(new ResponseStatusException(
                         org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE,
                         "Gemini est temporairement indisponible."
@@ -1750,7 +1770,7 @@ class ConversationApiTest {
                 contexts.capture(),
                 any(UUID.class),
                 nullable(Consumer.class)
-        , nullable(com.bandyakama.chat.UserAttachment.class));
+        , nullable(com.bandyakama.chat.UserAttachment.class), nullable(String.class));
         var history = ConversationPromptContext.parse(
                 contexts.getAllValues().get(1),
                 objectMapper

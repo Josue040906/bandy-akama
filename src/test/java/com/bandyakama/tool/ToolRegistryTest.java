@@ -50,6 +50,19 @@ class ToolRegistryTest {
     }
 
     @Test
+    void persistsTheRolesAToolIsOfferedTo() {
+        ToolDefinition tool = tool("chiefOnly", "GET");
+        tool.setRoles(List.of("spers_chef"));
+        registry.register(tool);
+
+        ToolDefinition loaded = registry.findByName("chiefOnly").orElseThrow();
+        assertEquals(List.of("SPERS_CHEF"), loaded.getRoles());
+        assertTrue(loaded.allowsRole("SPERS_CHEF"));
+        assertFalse(loaded.allowsRole("SPERS_AGENT"));
+        assertEquals(List.of(), registry.findByName("agentSearch").map(ToolDefinition::getRoles).orElse(List.of()));
+    }
+
+    @Test
     void persistsSensitiveToolConfiguration() {
         ToolDefinition tool = tool("selfProfile", "GET");
         tool.setSensitive(true);

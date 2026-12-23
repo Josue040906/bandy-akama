@@ -256,6 +256,9 @@ public class ConversationService {
                             activeState
                     )
             );
+            // Le rôle de l'utilisateur (son contexte) : seuls les outils permis lui sont proposés.
+            String userRole = repository.userContextValue(conversationId, com.bandyakama.tool.ToolDefinition.ROLE_CONTEXT_FIELD)
+                    .orElse(null);
             ChatResponse response = measured(
                     requestId,
                     "assistant_turn",
@@ -265,7 +268,8 @@ public class ConversationService {
                             context,
                             requestId,
                             tokenConsumer,
-                            attachment
+                            attachment,
+                            userRole
                     )
             );
             // Les tâches à confirmer reçoivent leur identifiant avant la

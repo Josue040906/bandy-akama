@@ -100,15 +100,16 @@
   },
   {
     "name": "get_my_profile",
-    "description": "Récupère le profil de l’utilisateur connecté : matricule, nom, prénom, email, date d’embauche, type d’emploi, catégorie, corps, poste, division, service, direction, chefs (ses chefs du plus proche au plus haut : niveau DIVISION, SERVICE ou DIRECTION, structure, poste et titulaire, vide pour un poste libre), parcours de carrière (catégorie, classe et échelon par période), diplômes (niveau, domaine, établissement, date d’obtention, mention, principal) et competencesEtFormations (langues avec leur niveau NOTIONS, INTERMEDIAIRE, COURANT ou MATERNELLE, compétences, formations continues). Une liste vide : rien n’est renseigné sur la fiche.",
-    "whenToUse": "Quand l’utilisateur parle de lui-même : « mon profil », « mon poste », « mon échelon », « ma carrière », « depuis quand je suis ici », « qui suis-je ». Son identité vient de sa connexion : n’envoie aucun paramètre, et n’utilise ni search_agents ni get_agent_profile pour lui. Si la réponse figure déjà dans la conversation, réutilise-la ; sinon rappelle l’outil, car les profils ne sont pas conservés d’un message à l’autre. Ne l’appelle jamais pour connaître le prénom de l’utilisateur : il t’est déjà donné.",
+    "description": "Récupère le profil de l’utilisateur connecté : matricule, nom, prénom, email, role (SPERS_CHEF : chef du Service du Personnel ; SPERS_AGENT : agent du Service du Personnel), date d’embauche, type d’emploi, catégorie, corps, poste, division, service, direction, chefs (ses chefs du plus proche au plus haut : niveau DIVISION, SERVICE ou DIRECTION, structure, poste et titulaire, vide pour un poste libre), parcours de carrière (catégorie, classe et échelon par période), diplômes (niveau, domaine, établissement, date d’obtention, mention, principal) et competencesEtFormations (langues avec leur niveau NOTIONS, INTERMEDIAIRE, COURANT ou MATERNELLE, compétences, formations continues). Une liste vide : rien n’est renseigné sur la fiche.",
+    "whenToUse": "Quand l’utilisateur parle de lui-même : « mon profil », « mon poste », « mon échelon », « ma carrière », « depuis quand je suis ici », « qui suis-je ». Son identité vient de sa connexion : n’envoie aucun paramètre, et n’utilise ni search_agents ni get_agent_profile pour lui. Si la réponse figure déjà dans la conversation, réutilise-la ; sinon rappelle l’outil, car les profils ne sont pas conservés d’un message à l’autre. Ne l’appelle jamais pour connaître le prénom ou le rôle de l’utilisateur : ils te sont déjà donnés. Les outils qui te sont proposés sont ceux de son rôle : une demande réservée au chef, venant d’un agent, se refuse simplement (« réservé au chef du Service du Personnel »), sans chercher de détour.",
     "method": "GET",
     "url": "{RH_API_URL}/api/profil/agent/mon-profil",
     "enabled": true,
     "sensitive": true,
     "actionLevel": "READ",
     "userContextFields": [
-      "prenom"
+      "prenom",
+      "role"
     ],
     "parameters": []
   },
@@ -141,6 +142,9 @@
     "enabled": true,
     "sensitive": true,
     "actionLevel": "READ",
+    "roles": [
+      "SPERS_CHEF"
+    ],
     "parameters": [],
     "view": "/activites"
   },
@@ -153,6 +157,9 @@
     "enabled": true,
     "sensitive": true,
     "actionLevel": "READ",
+    "roles": [
+      "SPERS_CHEF"
+    ],
     "parameters": [
       {
         "name": "utilisateurId",
@@ -988,6 +995,9 @@
     "enabled": true,
     "sensitive": true,
     "actionLevel": "READ",
+    "roles": [
+      "SPERS_CHEF"
+    ],
     "parameters": [],
     "view": "/administration/demandes-inscription"
   },
