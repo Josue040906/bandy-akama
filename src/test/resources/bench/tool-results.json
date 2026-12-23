@@ -106,5 +106,17 @@
     "activites": [
       { "id": 301, "dateHeure": "2026-12-22T16:40:00", "typeAction": "VALIDATION", "description": "Application de la demande DOC-2026-0012", "employeMatricule": "FIC-0102", "employeNom": "RASOA", "employePrenom": "Mialy" }
     ]
+  },
+  "get_career_operations": {
+    "employeId": 101,
+    "operations": [
+      { "operation": "AVANCEMENT", "engagement": { "operation": "AVANCEMENT", "nature": "DEMANDE", "id": 12, "reference": "DOC-2026-00012", "statut": "CREE", "dateEffet": "2027-02-01" }, "gel": null },
+      { "operation": "RECLASSEMENT", "engagement": null, "gel": { "operation": "AVANCEMENT", "nature": "DEMANDE", "id": 12, "reference": "DOC-2026-00012", "statut": "CREE", "dateEffet": "2027-02-01", "raison": "La demande d'avancement DOC-2026-00012 est en cours pour cet agent : elle change aussi son grade et gèle cette opération. Traitez-la ou annulez-la d'abord." } },
+      { "operation": "MUTATION", "engagement": null, "gel": null }
+    ],
+    "regles": [
+      { "operation": "AVANCEMENT", "domaine": "GRADE", "gele": ["AVANCEMENT", "RECLASSEMENT", "TITULARISATION"] },
+      { "operation": "RECLASSEMENT", "domaine": "GRADE", "gele": ["AVANCEMENT", "RECLASSEMENT", "TITULARISATION"] }
+    ]
   }
 }

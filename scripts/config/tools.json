@@ -371,7 +371,7 @@
   {
     "name": "prepare_new_document",
     "description": "Propose à l’interface le formulaire de nouveau document RH, prérempli avec les champs connus. Rien n’est créé tant que l’utilisateur n’a pas validé le formulaire.",
-    "whenToUse": "Quand l’utilisateur veut créer, demander ou générer un document RH (attestation, ordre de mission, demande de mutation…). Appelle d’abord list_document_types pour obtenir typeDocumentId ; un type absent de list_document_types n’existe pas dans SYGPERS et ne se prépare pas. Pour un autre agent, employeId est l’identifiant interne (champ id) renvoyé par search_agents ; pour l’utilisateur lui-même, laisse employeId vide, il le choisira dans le formulaire. Ne transmets que les champs que l’utilisateur a donnés ou qui découlent clairement de sa demande ; dates au format AAAA-MM-JJ. Dis que le formulaire est prérempli et qu’il doit le vérifier puis le valider ; ne dis jamais que le document est créé.",
+    "whenToUse": "Quand l’utilisateur veut créer, demander ou générer un document RH (attestation, ordre de mission, demande de mutation…). Appelle d’abord list_document_types pour obtenir typeDocumentId ; un type absent de list_document_types n’existe pas dans SYGPERS et ne se prépare pas. Pour un autre agent, employeId est l’identifiant interne (champ id) renvoyé par search_agents ; pour l’utilisateur lui-même, laisse employeId vide, il le choisira dans le formulaire. Ne transmets que les champs que l’utilisateur a donnés ou qui découlent clairement de sa demande ; dates au format AAAA-MM-JJ. Dis que le formulaire est prérempli et qu’il doit le vérifier puis le valider ; ne dis jamais que le document est créé. Pour une opération de carrière, vérifie d’abord avec get_career_operations qu’elle n’est ni gelée ni déjà engagée pour cet agent ; l’API refuse sinon la demande avec la raison : rapporte-la telle quelle, sans chercher un autre chemin (autre outil, autre type de demande, décision directe).",
     "method": "GET",
     "url": "/documents/nouveau",
     "enabled": true,
@@ -453,7 +453,7 @@
   {
     "name": "create_document_draft",
     "description": "Crée directement une demande RH (statut Créé) après confirmation de l’utilisateur : une carte récapitulative s’affiche, rien n’est créé avant son clic « Confirmer ». La demande produit la lettre à faire signer ; une fois la réponse signée saisie dans Documents (acceptée ou refusée), une demande acceptée s’applique à la date d’effet accordée, ce qui produit son effet (avancement, mutation, retraite, congé, titularisation).",
-    "whenToUse": "Pour aller vite quand l’utilisateur demande un document RH et que tout est connu : type (typeDocumentId de list_document_types), agent (employeId : champ id de search_agents, ou de get_my_profile pour l’utilisateur lui-même), destinataire et données du type. S’il manque une information obligatoire, demande-la en une question ; si l’utilisateur veut relire un formulaire, utilise prepare_new_document.\nDonnées par type : congé : dateDebut, dateFin, motif ; avancement : dateEffetSouhaitee (obligatoire ; l’API refuse une date avant celle où l’avancement devient possible et la donne), motif ; titularisation : dateEffetSouhaitee (obligatoire), motif ; retraite : dateDepartSouhaitee, motif, observation ; mutation : motif et dateEffetSouhaitee obligatoires, et le poste souhaité (posteSouhaiteId, avec son serviceSouhaiteId, de get_organization_info) ; sans poste, l’API refuse la demande. N’envoie que les données du type choisi, dates au format AAAA-MM-JJ, sans rien inventer.\nL’API vérifie la demande avant la carte : un refus te revient, explique-le et propose de corriger. Sinon, récapitule en une phrase à partir de verifieParLApi (type, agent, dates) et invite à confirmer : à ce stade rien n’est créé, ne dis jamais « créé » ni « enregistré » avant que l’utilisateur ait cliqué sur « Confirmer ». Après confirmation, le document est créé au statut CREE et se vérifie dans la page Documents.\nDemande venue d’une pièce jointe : renseigne constatsPiece avec ce que la pièce seule permet de constater : dis toujours si un tampon est visible ou non, et si une signature l’est ; le nom tel qu’il est écrit s’il diffère du dossier ; ce qu’elle demande quand l’API le calcule elle-même (par exemple la situation demandée sur une demande d’avancement). Ne recopie ni les dates, ni le motif, ni le destinataire. Puis compare la pièce à verifieParLApi et signale chaque écart dans ta réponse, sans le corriger.",
+    "whenToUse": "Pour aller vite quand l’utilisateur demande un document RH et que tout est connu : type (typeDocumentId de list_document_types), agent (employeId : champ id de search_agents, ou de get_my_profile pour l’utilisateur lui-même), destinataire et données du type. S’il manque une information obligatoire, demande-la en une question ; si l’utilisateur veut relire un formulaire, utilise prepare_new_document.\nDonnées par type : congé : dateDebut, dateFin, motif ; avancement : dateEffetSouhaitee (obligatoire ; l’API refuse une date avant celle où l’avancement devient possible et la donne), motif ; titularisation : dateEffetSouhaitee (obligatoire), motif ; retraite : dateDepartSouhaitee, motif, observation ; mutation : motif et dateEffetSouhaitee obligatoires, et le poste souhaité (posteSouhaiteId, avec son serviceSouhaiteId, de get_organization_info) ; sans poste, l’API refuse la demande. N’envoie que les données du type choisi, dates au format AAAA-MM-JJ, sans rien inventer.\nL’API vérifie la demande avant la carte : un refus te revient, explique-le et propose de corriger. Sinon, récapitule en une phrase à partir de verifieParLApi (type, agent, dates) et invite à confirmer : à ce stade rien n’est créé, ne dis jamais « créé » ni « enregistré » avant que l’utilisateur ait cliqué sur « Confirmer ». Après confirmation, le document est créé au statut CREE et se vérifie dans la page Documents.\nDemande venue d’une pièce jointe : renseigne constatsPiece avec ce que la pièce seule permet de constater : dis toujours si un tampon est visible ou non, et si une signature l’est ; le nom tel qu’il est écrit s’il diffère du dossier ; ce qu’elle demande quand l’API le calcule elle-même (par exemple la situation demandée sur une demande d’avancement). Ne recopie ni les dates, ni le motif, ni le destinataire. Puis compare la pièce à verifieParLApi et signale chaque écart dans ta réponse, sans le corriger. Pour une opération de carrière, vérifie d’abord avec get_career_operations qu’elle n’est ni gelée ni déjà engagée pour cet agent ; l’API refuse sinon la demande avec la raison : rapporte-la telle quelle, sans chercher un autre chemin (autre outil, autre type de demande, décision directe).",
     "method": "POST",
     "url": "{RH_API_URL}/api/documents/demandes",
     "enabled": true,
@@ -864,7 +864,7 @@
   {
     "name": "simulate_career",
     "description": "Carrière d’un agent, passée et projetée. Renvoie etapes (date, typeEmploi, gradeCode, gradeLibelle, indice, nature PASSE | ACTUEL | PROJETE, evenement EMBAUCHE | AVANCEMENT | CLASSE | TITULARISATION | RETRAITE), retraite (jour du droit à la retraite) et indiceFinal. Les étapes PROJETE sont une projection indicative calculée à partir des durées minimales et de l’ordre du parcours : ce ne sont pas des décisions.",
-    "whenToUse": "L’agent se désigne par agentId ou par son nom complet ou son matricule (agent). Un nom qui correspond à plusieurs agents ou postes renvoie l’erreur AGENT_AMBIGU ou POSTE_AMBIGU avec la liste des candidats (pour un poste : son service) ; un nom sans correspondance est refusé avec un message.",
+    "whenToUse": "L’agent se désigne par agentId ou par son nom complet ou son matricule (agent). Un nom qui correspond à plusieurs agents ou postes renvoie l’erreur AGENT_AMBIGU ou POSTE_AMBIGU avec la liste des candidats (pour un poste : son service) ; un nom sans correspondance est refusé avec un message. Avant de proposer l’opération, vérifie avec get_career_operations qu’elle n’est pas gelée par une autre opération engagée pour cet agent (par exemple une demande d’avancement en cours gèle le reclassement et la titularisation) ; si elle l’est, dis-le avec la raison.",
     "method": "GET",
     "url": "{RH_API_URL}/api/carrieres/simulation",
     "enabled": true,
@@ -890,7 +890,7 @@
   {
     "name": "check_titularisation",
     "description": "Dit si un agent contractuel ou stagiaire peut être titularisé, selon le calcul de SYGPERS (le même que le bouton « Titulariser » de sa fiche). Renvoie possible (vrai ou faux), raison (pourquoi ce n’est pas possible, sinon vide), typeEmploi, situationActuelle (grade, indice, catégorie, date de début), options (grades de fonctionnaire de sa catégorie avec leur indice) et suggestion (grade de fonctionnaire retenu).",
-    "whenToUse": "Toute question sur la titularisation d’un agent (peut-il être titularisé, est-il apte, quel grade obtiendrait-il). Réponds d’après possible et raison, sans les déduire de simulate_career. L’agent se désigne par agentId ou par son nom complet ou son matricule (agent). Un nom qui correspond à plusieurs agents ou postes renvoie l’erreur AGENT_AMBIGU ou POSTE_AMBIGU avec la liste des candidats (pour un poste : son service) ; un nom sans correspondance est refusé avec un message.",
+    "whenToUse": "Toute question sur la titularisation d’un agent (peut-il être titularisé, est-il apte, quel grade obtiendrait-il). Réponds d’après possible et raison, sans les déduire de simulate_career. L’agent se désigne par agentId ou par son nom complet ou son matricule (agent). Un nom qui correspond à plusieurs agents ou postes renvoie l’erreur AGENT_AMBIGU ou POSTE_AMBIGU avec la liste des candidats (pour un poste : son service) ; un nom sans correspondance est refusé avec un message. Avant de proposer l’opération, vérifie avec get_career_operations qu’elle n’est pas gelée par une autre opération engagée pour cet agent (par exemple une demande d’avancement en cours gèle le reclassement et la titularisation) ; si elle l’est, dis-le avec la raison.",
     "method": "GET",
     "url": "{RH_API_URL}/api/carrieres/titularisation",
     "enabled": true,
@@ -916,7 +916,7 @@
   {
     "name": "check_reclassement",
     "description": "Dit si un agent doit être reclassé selon son diplôme le plus élevé, d’après le calcul de SYGPERS (le même que l’opération « Reclassement » de son analyse de carrière). Renvoie eligible (vrai : un reclassement est nécessaire), resultCode (RECLASSIFICATION_REQUIRED ou ALREADY_CLASSIFIED), motifs, diplomeRetenu (intitule, niveau, dateObtention), situationActuelle et situationProposee (categorieCode, corpsLibelle, gradeCode, gradeLibelle, indice). Une erreur NO_VALID_DIPLOMA, ACADEMIC_ORDER_MISSING, TARGET_CATEGORY_MISSING ou TARGET_CORPS_MISSING dit pourquoi aucune catégorie ne peut être fixée. Ne change rien.",
-    "whenToUse": "Toute question sur le reclassement d’un agent (doit-il être reclassé, dans quelle catégorie, quel grade et quel indice obtiendrait-il, quel diplôme est retenu). Réponds d’après eligible, diplomeRetenu et situationProposee, sans les déduire de simulate_career ni des règles de la documentation. Pour le faire, renvoie à sa page carrière (« Demander le reclassement » ou, décision déjà signée, l’opération « Reclassement ») ; tu n’enregistres rien. L’agent se désigne par agentId ou par son nom complet ou son matricule (agent). Un nom qui correspond à plusieurs agents renvoie l’erreur AGENT_AMBIGU avec la liste des candidats ; un nom sans correspondance est refusé avec un message.",
+    "whenToUse": "Toute question sur le reclassement d’un agent (doit-il être reclassé, dans quelle catégorie, quel grade et quel indice obtiendrait-il, quel diplôme est retenu). Réponds d’après eligible, diplomeRetenu et situationProposee, sans les déduire de simulate_career ni des règles de la documentation. Pour le faire, renvoie à sa page carrière (« Demander le reclassement » ou, décision déjà signée, l’opération « Reclassement ») ; tu n’enregistres rien. L’agent se désigne par agentId ou par son nom complet ou son matricule (agent). Un nom qui correspond à plusieurs agents renvoie l’erreur AGENT_AMBIGU avec la liste des candidats ; un nom sans correspondance est refusé avec un message. Avant de proposer l’opération, vérifie avec get_career_operations qu’elle n’est pas gelée par une autre opération engagée pour cet agent (par exemple une demande d’avancement en cours gèle le reclassement et la titularisation) ; si elle l’est, dis-le avec la raison.",
     "method": "GET",
     "url": "{RH_API_URL}/api/carrieres/reclassement",
     "enabled": true,
@@ -934,6 +934,32 @@
         "name": "agent",
         "type": "string",
         "description": "Sinon, matricule ou nom complet de l’agent (prénom et nom, dans un ordre ou l’autre).",
+        "required": false,
+        "location": "query"
+      }
+    ]
+  },
+  {
+    "name": "get_career_operations",
+    "description": "L’état des opérations de carrière d’un agent, tel que SYGPERS l’applique : operations, une ligne par opération (AVANCEMENT, RECLASSEMENT, TITULARISATION, MUTATION, RETRAITE, DEPART, CONGE) avec engagement (sa propre demande ouverte, nature DEMANDE, ou sa décision programmée, nature DECISION : reference, statut, dateEffet ; null sinon) et gel (l’autre opération engagée qui la gèle : operation, nature, reference, dateEffet et raison, la phrase de SYGPERS qui dit pourquoi et comment la libérer ; null si elle n’est pas gelée), et regles : pour chaque opération, son domaine (GRADE, AFFECTATION, FIN_DE_CARRIERE, ABSENCE) et les opérations qu’elle gèle tant qu’elle est engagée.",
+    "whenToUse": "Avant de proposer, préparer ou expliquer une demande ou une décision de carrière pour un agent (avancement, reclassement, titularisation, mutation, échange de postes, retraite, départ, congé), et quand l’utilisateur demande ce qui est possible ou bloqué pour lui, ou pourquoi une opération est gelée. Une opération dont gel n’est pas null ne se propose pas : dis qu’elle est gelée, avec la raison telle quelle, et ce qui la libère (traiter, refuser ou annuler l’opération engagée, ou attendre qu’elle s’applique). Une opération dont engagement n’est pas null se poursuit par lui (saisir sa réponse, l’appliquer) et jamais en double. Explique une incompatibilité d’après regles, sans en inventer d’autre. C’est SYGPERS qui décide : même si tu ne l’as pas consulté, l’API refuse une opération gelée. L’agent se désigne par agentId ou par son nom complet ou son matricule (agent). Un nom qui correspond à plusieurs agents renvoie l’erreur AGENT_AMBIGU avec la liste des candidats ; un nom sans correspondance est refusé avec un message.",
+    "method": "GET",
+    "url": "{RH_API_URL}/api/carrieres/operations",
+    "enabled": true,
+    "sensitive": true,
+    "actionLevel": "READ",
+    "parameters": [
+      {
+        "name": "agentId",
+        "type": "integer",
+        "description": "Identifiant de l’agent (champ id de search_agents), si connu.",
+        "required": false,
+        "location": "query"
+      },
+      {
+        "name": "agent",
+        "type": "string",
+        "description": "Nom complet ou matricule de l’agent, si agentId n’est pas connu.",
         "required": false,
         "location": "query"
       }
