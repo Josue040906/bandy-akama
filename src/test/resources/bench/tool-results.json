@@ -95,5 +95,16 @@
     { "id": 3, "acteurId": 5, "employeId": 101, "typeAction": "MODIFICATION", "description": "Mise à jour de l'affectation de RAKOTO Jean", "dateHeure": "2026-11-05T15:42:00", "acteurEmail": "tiana.andria@exemple.test", "employeMatricule": "FIC-0101", "employeNom": "RAKOTO", "employePrenom": "Jean" },
     { "id": 2, "acteurId": 5, "employeId": null, "typeAction": "GENERATION", "description": "Génération d'une attestation de travail", "dateHeure": "2026-11-04T10:15:00", "acteurEmail": "tiana.andria@exemple.test", "employeMatricule": null, "employeNom": null, "employePrenom": null },
     { "id": 1, "acteurId": 5, "employeId": null, "typeAction": "CONNEXION", "description": "Connexion à SYGPERS", "dateHeure": "2026-11-04T08:02:00", "acteurEmail": "tiana.andria@exemple.test", "employeMatricule": null, "employeNom": null, "employePrenom": null }
-  ]
+  ],
+  "get_users_activity": [
+    { "utilisateur_id": 5, "email": "faly@exemple.test", "role": "SPERS_CHEF", "statut_compte": "ACTIF", "employe_id": 104, "matricule": "FIC-0104", "nom": "RABE", "prenom": "Faly", "nombre_activites": 42, "derniere_activite": "2026-12-22T16:40:00" },
+    { "utilisateur_id": 7, "email": "mialy@exemple.test", "role": "SPERS_AGENT", "statut_compte": "ACTIF", "employe_id": 102, "matricule": "FIC-0102", "nom": "RASOA", "prenom": "Mialy", "nombre_activites": 17, "derniere_activite": "2026-12-21T09:12:00" },
+    { "utilisateur_id": 9, "email": "jean@exemple.test", "role": "SPERS_AGENT", "statut_compte": "ACTIF", "employe_id": 101, "matricule": "FIC-0101", "nom": "RAKOTO", "prenom": "Jean", "nombre_activites": 0, "derniere_activite": null }
+  ],
+  "get_user_activities": {
+    "utilisateur_id": 5, "email": "faly@exemple.test", "role": "SPERS_CHEF", "statut_compte": "ACTIF", "employe_id": 104, "matricule": "FIC-0104", "nom": "RABE", "prenom": "Faly",
+    "activites": [
+      { "id": 301, "dateHeure": "2026-12-22T16:40:00", "typeAction": "VALIDATION", "description": "Application de la demande DOC-2026-0012", "employeMatricule": "FIC-0102", "employeNom": "RASOA", "employePrenom": "Mialy" }
+    ]
+  }
 }

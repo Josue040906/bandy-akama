@@ -115,7 +115,7 @@
   {
     "name": "get_my_activities",
     "description": "Liste les actions effectuées par l’utilisateur connecté dans SYGPERS (connexion, déconnexion, création, modification, suppression, validation, refus, génération de document, téléversement), de la plus récente à la plus ancienne, avec la date, la description et l’agent concerné le cas échéant.",
-    "whenToUse": "Quand l’utilisateur demande ce qu’il a fait dans l’application : ses dernières actions, son historique, ses modifications ou ce qu’il a fait à une date donnée. Son identité vient de sa connexion. Envoie limit=10 pour ses dernières actions ; pour une période ou un type d’action, envoie limit=100, filtre toi-même la liste reçue : l’API ne filtre ni par période ni par type. Une liste vide : aucune activité enregistrée.",
+    "whenToUse": "Quand l’utilisateur demande ce qu’il a fait dans l’application : ses dernières actions, son historique, ses modifications ou ce qu’il a fait à une date donnée. Son identité vient de sa connexion. Envoie limit=10 pour ses dernières actions ; pour une période ou un type d’action, envoie limit=100, filtre toi-même la liste reçue : l’API ne filtre ni par période ni par type. Une liste vide : aucune activité enregistrée. Pour les actions d’un autre utilisateur ou la comparaison entre utilisateurs (le chef seulement), utilise get_users_activity et get_user_activities.",
     "method": "GET",
     "url": "{RH_API_URL}/api/activites",
     "enabled": true,
@@ -131,6 +131,45 @@
       }
     ],
     "view": "/activites"
+  },
+  {
+    "name": "get_users_activity",
+    "description": "Liste tous les comptes de SYGPERS avec leur activité : utilisateur_id, email, role (SPERS_CHEF : chef du Service du Personnel, SPERS_AGENT : agent du Service du Personnel), statut_compte (ACTIF, EN_ATTENTE, DESACTIVE…), l’agent qui porte le compte (employe_id, matricule, nom, prenom), nombre_activites (nombre total d’actions enregistrées : créations, modifications, validations, refus, documents…) et derniere_activite (date et heure de la dernière, null si aucune). Les plus récemment actifs d’abord. Réservé au chef du Service du Personnel : pour un autre compte, l’API refuse (403) ; dis alors simplement que cette information est réservée au chef, sans réessayer.",
+    "whenToUse": "Quand le chef demande qui sont les utilisateurs, lequel est le plus actif ou le moins actif, qui n’a rien fait, qui a agi récemment ou depuis quand un utilisateur n’a plus rien fait. Pour « le plus actif », compare nombre_activites ; pour « le plus récemment actif », derniere_activite. Le compte de l’utilisateur connecté fait partie de la liste. Pour le détail des actions d’un utilisateur, appelle ensuite get_user_activities avec son utilisateur_id. Pour ses propres actions, l’utilisateur passe par get_my_activities.",
+    "method": "GET",
+    "url": "{RH_API_URL}/api/activites/utilisateurs",
+    "enabled": true,
+    "sensitive": true,
+    "actionLevel": "READ",
+    "parameters": [],
+    "view": "/activites"
+  },
+  {
+    "name": "get_user_activities",
+    "description": "Le compte d’un utilisateur (utilisateur_id, email, role, statut_compte, employe_id, matricule, nom, prenom) et activites : ses actions de la plus récente à la plus ancienne, chacune avec dateHeure, typeAction, description et l’agent concerné le cas échéant (employeMatricule, employeNom, employePrenom). Réservé au chef du Service du Personnel : pour un autre compte, l’API refuse (403) ; dis alors simplement que cette information est réservée au chef, sans réessayer.",
+    "whenToUse": "Quand le chef demande ce qu’a fait un utilisateur précis : ses dernières actions, ce qu’il a fait à une date ou sur une période, les dossiers qu’il a modifiés. utilisateurId est l’utilisateur_id donné par get_users_activity (pas l’id de l’agent) : si tu ne l’as pas encore, appelle d’abord get_users_activity et retrouve l’utilisateur par son nom ; plusieurs utilisateurs du même nom : demande lequel. Envoie limit=10 pour ses dernières actions ; pour une période ou un type d’action, envoie limit=100 et filtre toi-même la liste reçue : l’API ne filtre ni par période ni par type.",
+    "method": "GET",
+    "url": "{RH_API_URL}/api/activites/utilisateurs/{utilisateurId}",
+    "enabled": true,
+    "sensitive": true,
+    "actionLevel": "READ",
+    "parameters": [
+      {
+        "name": "utilisateurId",
+        "type": "integer",
+        "description": "utilisateur_id du compte, tel que get_users_activity le renvoie.",
+        "required": true,
+        "location": "path"
+      },
+      {
+        "name": "limit",
+        "type": "integer",
+        "description": "Nombre d’activités les plus récentes à recevoir, de 1 à 100.",
+        "required": false,
+        "location": "query"
+      }
+    ],
+    "view": "/activites/{utilisateurId}"
   },
   {
     "name": "get_my_tasks",
@@ -182,7 +221,7 @@
       {
         "name": "page",
         "type": "string",
-        "description": "Une seule de ces valeurs : agents, documents, activites, postes.",
+        "description": "Une seule de ces valeurs : agents, documents, activites, postes. Pour le chef, activites ouvre les activités de tous les utilisateurs ; pour un agent, ses propres activités.",
         "required": true,
         "location": "path"
       },

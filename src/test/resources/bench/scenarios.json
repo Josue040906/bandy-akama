@@ -200,5 +200,13 @@
   {
     "id": "S38", "titre": "Reclassement d’un agent selon son diplôme",
     "tours": [{ "message": "est-ce que Faly RAVELOJAONA doit être reclassé ?", "outil": "check_reclassement" }]
+  },
+  {
+    "id": "S39", "titre": "Le chef compare l’activité des utilisateurs",
+    "tours": [{ "message": "laquelle de mes agents (utilisateurs) est le plus actif ?", "outil": "get_users_activity" }]
+  },
+  {
+    "id": "S40", "titre": "Le chef consulte les actions d’un utilisateur précis",
+    "tours": [{ "message": "qu’a fait Faly RABE dernièrement dans l’application ?", "outil": "get_user_activities", "attendus": ["utilisateurId=5"] }]
   }
 ]
