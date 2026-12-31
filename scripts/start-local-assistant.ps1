@@ -1,11 +1,15 @@
 $ErrorActionPreference = 'Stop'
 
-# Starts the RH API (8080) and Bandy (8090) for local work, then applies the tool catalogue.
+# Starts Mailpit (local mailbox: SMTP 1025, web page 8025), the RH API (8080) and Bandy (8090)
+# for local work, then applies the tool catalogue.
 # Settings come from the .env files of both projects; a variable already set in the
 # session wins. A missing secret is asked once (hidden input).
 
 $rhApiDirectory = 'D:\Projets\assistant-rh-api'
 $bandyDirectory = 'D:\Projets\bandy-akama'
+# Mailpit keeps the e-mails of the RH API on this PC (MAIL_SMTP_HOTE=localhost in assistant-rh-api\.env).
+$mailpitExe = $env:MAILPIT_EXE
+if ([string]::IsNullOrWhiteSpace($mailpitExe)) { $mailpitExe = 'D:\Projets\mail\mailpit.exe' }
 
 function Read-DotEnv([string]$path) {
     $values = @{}
@@ -91,6 +95,28 @@ function Start-And-Wait([int]$port, [string]$command) {
     if (-not $listener) {
         throw "The application on port $port did not start. Check its terminal window for startup errors."
     }
+}
+
+# Mailpit first, so that the RH API can send e-mails as soon as it is up. Already running: kept.
+$mailpitListener = Get-NetTCPConnection -State Listen -LocalPort 1025 -ErrorAction SilentlyContinue |
+    Select-Object -First 1
+if ($mailpitListener) {
+    Write-Output 'Mailpit is already running: http://localhost:8025'
+} elseif (Test-Path -LiteralPath $mailpitExe) {
+    Start-Process -FilePath $mailpitExe -WorkingDirectory (Split-Path -Parent $mailpitExe)
+    $deadline = (Get-Date).AddSeconds(20)
+    do {
+        Start-Sleep -Seconds 1
+        $mailpitListener = Get-NetTCPConnection -State Listen -LocalPort 1025 -ErrorAction SilentlyContinue |
+            Select-Object -First 1
+    } while (-not $mailpitListener -and (Get-Date) -lt $deadline)
+    if ($mailpitListener) {
+        Write-Output 'Mailpit started: http://localhost:8025'
+    } else {
+        Write-Warning 'Mailpit did not start: check its window. E-mails sent by SMTP will fail until it runs.'
+    }
+} else {
+    Write-Warning "Mailpit not found at $mailpitExe (set MAILPIT_EXE to its path). E-mails sent by SMTP will fail."
 }
 
 Start-And-Wait 8080 "cd /d `"$rhApiDirectory`" && mvn spring-boot:run"
